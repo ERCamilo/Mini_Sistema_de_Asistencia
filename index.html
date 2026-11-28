@@ -2950,6 +2950,11 @@
 
     <div id="more-view" class="hidden">
         <div id="settings-home" class="settings-home">
+            <button type="button" id="settings-account" class="settings-category settings-account" aria-haspopup="dialog">
+                <span class="settings-account-avatar" aria-hidden="true"><img id="settings-account-brand" src="./vendor/google-g.png" alt="" width="24" height="24"><img id="settings-account-photo" alt="" referrerpolicy="no-referrer" hidden><span id="settings-account-initial" hidden></span></span>
+                <span class="settings-category-copy"><strong id="settings-account-title">Cuenta Google</strong><small id="settings-account-hint">Puedes seguir usando Mini sin iniciar sesión.</small></span>
+                <span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+            </button>
             <div class="settings-shortcuts" aria-label="Accesos rápidos">
                 <button type="button" id="connections-open" aria-haspopup="dialog" onclick="openP2PTransferModal()"><span class="ic" data-icon="link" data-icon-vector aria-hidden="true"></span> Conexiones</button>
                 <button type="button" id="settings-reports" onclick="switchView('reports')"><span class="ic" data-icon="reports" data-icon-vector aria-hidden="true"></span> Reportes</button>
@@ -3637,7 +3642,7 @@
     </div>
 
     <!-- Toasts (reemplazan alert() informativos) -->
-    <div id="toast-container"></div>
+    <div id="toast-container" role="status" aria-live="polite"></div>
 
     <!-- BARRA DE NAVEGACION INFERIOR -->
     <nav class="bottom-nav">
@@ -6625,6 +6630,16 @@
         const settingsMenu = window.SettingsMenu.mount({
             root: document.getElementById('more-view'),
             refresh: renderStorageMode,
+            safeAccountPhoto: window.ConnectionMenu.safeAccountPhoto,
+            openAccount: async () => {
+                try {
+                    await window.openP2PTransferModal();
+                    window.miniConnectionsMenu?.task('account');
+                } catch (error) {
+                    console.warn('Mini: no se pudo abrir la cuenta.', error);
+                    showToast('No se pudo abrir la cuenta. Vuelve a intentarlo.');
+                }
+            },
             openDirect: group => {
                 if (group === 'appearance') openModal('theme-menu');
                 else openP2PTransferModal();

@@ -4,7 +4,11 @@ interface SettingsMenuOptions {
   root: HTMLElement;
   openDirect(group: 'appearance' | 'connections'): void;
   refresh(): void;
+  openAccount(): void;
+  safeAccountPhoto(value: unknown): string;
 }
+
+interface SettingsMenuAccountInput { email: string; name: string; available: boolean; online: boolean; busy: boolean }
 
 (function exposeSettingsMenu(root: any, factory: () => unknown) {
   const api = factory();
@@ -43,6 +47,14 @@ interface SettingsMenuOptions {
     };
   }
 
+  function accountPresentation(input: SettingsMenuAccountInput) {
+    if (input.email) return { state: 'connected', title: input.name || input.email, hint: 'Sesión iniciada · ' + input.email, login: false };
+    if (!input.available) return { state: 'unavailable', title: 'Cuenta Google', hint: 'El acceso con Google no está habilitado en esta versión.', login: false };
+    if (!input.online) return { state: 'offline', title: 'Cuenta Google', hint: 'Sin conexión. Puedes seguir usando Mini.', login: false };
+    if (input.busy) return { state: 'busy', title: 'Cuenta Google', hint: 'Verificando…', login: false };
+    return { state: 'signed-out', title: 'Continuar con Google', hint: 'Inicia sesión para gestionar tus obras.', login: true };
+  }
+
   function mount(options: SettingsMenuOptions) {
     const { root } = options, document = root.ownerDocument;
     const home = root.querySelector<HTMLElement>('#settings-home')!;
@@ -52,6 +64,53 @@ interface SettingsMenuOptions {
     const navigation = createNavigation();
     let origin: HTMLElement | null = null, modalTrigger: HTMLElement | null = null;
     let homeScroll = 0;
+    const accountButton = root.querySelector<HTMLButtonElement>('#settings-account')!;
+    const status = document.getElementById('firebase-link-status')!;
+    const login = document.getElementById('firebase-link-login') as HTMLButtonElement;
+    const logout = document.getElementById('firebase-link-logout') as HTMLButtonElement;
+    const photo = root.querySelector<HTMLImageElement>('#settings-account-photo')!;
+    const initial = root.querySelector<HTMLElement>('#settings-account-initial')!;
+    const brand = root.querySelector<HTMLImageElement>('#settings-account-brand')!;
+
+    function accountInput(): SettingsMenuAccountInput {
+      return { email: status.dataset.accountEmail || '', name: status.dataset.accountName || '',
+        available: !login.hidden || !logout.hidden, online: document.defaultView?.navigator.onLine !== false,
+        busy: status.dataset.linkBusy === 'true' || login.disabled || logout.disabled };
+    }
+
+    function renderAccount() {
+      const input = accountInput(), presentation = accountPresentation(input);
+      accountButton.dataset.accountState = presentation.state;
+      accountButton.disabled = input.busy;
+      root.querySelector<HTMLElement>('#settings-account-title')!.textContent = presentation.title;
+      root.querySelector<HTMLElement>('#settings-account-hint')!.textContent = presentation.hint;
+      initial.textContent = (input.name || input.email).trim().slice(0, 1).toUpperCase();
+      const url = input.email ? options.safeAccountPhoto(status.dataset.accountPhoto) : '';
+      if (photo.getAttribute('src') !== url) {
+        photo.hidden = true;
+        if (url) photo.src = url; else photo.removeAttribute('src');
+      }
+      brand.hidden = !!input.email;
+      initial.hidden = !input.email || !photo.hidden;
+    }
+    photo.onload = () => {
+      if (accountInput().email && photo.getAttribute('src') === options.safeAccountPhoto(status.dataset.accountPhoto)) {
+        photo.hidden = false; initial.hidden = true;
+      }
+    };
+    photo.onerror = () => { photo.hidden = true; initial.hidden = !accountInput().email; };
+    accountButton.addEventListener('click', () => {
+      if (accountInput().busy) return;
+      // Keep the existing login controller on the original user gesture, before opening any async UI.
+      if (accountPresentation(accountInput()).login) login.click();
+      options.openAccount();
+    });
+    const accountObserver = new MutationObserver(renderAccount);
+    accountObserver.observe(status, { attributes: true, attributeFilter: ['data-account-email', 'data-account-name', 'data-account-photo', 'data-link-busy'] });
+    for (const control of [login, logout]) accountObserver.observe(control, { attributes: true, attributeFilter: ['hidden', 'disabled'] });
+    document.defaultView?.addEventListener('online', renderAccount);
+    document.defaultView?.addEventListener('offline', renderAccount);
+    renderAccount();
 
     function restoreFocus() {
       if (modalTrigger?.isConnected && modalTrigger.getClientRects().length) modalTrigger.focus({ preventScroll: true });
@@ -107,5 +166,5 @@ interface SettingsMenuOptions {
     return { open, back: () => reset(true), reset: () => reset(), restoreFocus, current: navigation.current };
   }
 
-  return { CATEGORIES, destination, createNavigation, mount };
+  return { CATEGORIES, destination, createNavigation, accountPresentation, mount };
 });

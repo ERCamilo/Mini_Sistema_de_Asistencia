@@ -69,6 +69,28 @@ test('settings scripts/styles are local, precached and wired into higher-priorit
   assert.equal(html.includes('btn-more-tab-data'), false, 'obsolete flat tabs are removed, not left as another menu');
 });
 
+
+test('Google account presentation derives only existing identity and availability', () => {
+  const { accountPresentation } = require('../settings-menu.js');
+  const guest = { email: '', name: '', available: true, online: true, busy: false };
+  assert.deepEqual(accountPresentation(guest), { state: 'signed-out', title: 'Continuar con Google', hint: 'Inicia sesión para gestionar tus obras.', login: true });
+  assert.deepEqual(accountPresentation({ ...guest, email: 'ana@example.test', name: 'Ana Prueba' }), { state: 'connected', title: 'Ana Prueba', hint: 'Sesión iniciada · ana@example.test', login: false });
+  assert.equal(accountPresentation({ ...guest, email: 'ana@example.test' }).title, 'ana@example.test');
+  assert.equal(accountPresentation({ ...guest, available: false }).state, 'unavailable');
+  assert.equal(accountPresentation({ ...guest, online: false }).login, false);
+  assert.match(accountPresentation({ ...guest, online: false }).hint, /Sin conexión/);
+  assert.equal(accountPresentation({ ...guest, busy: true }).login, false);
+});
+
+test('top Google card has one stable control and reuses the existing account task', () => {
+  const more = html.slice(html.indexOf('id="more-view"'), html.indexOf('id="modal-work-contexts"'));
+  assert.equal(more.split('id="settings-account"').length - 1, 1);
+  assert.ok(more.indexOf('id="settings-account"') < more.indexOf('class="settings-shortcuts"'));
+  assert.match(more, /src="\.\/vendor\/google-g.png"/);
+  assert.match(html, /safeAccountPhoto: window.ConnectionMenu.safeAccountPhoto/);
+  assert.match(html, /window\.miniConnectionsMenu\?\.task\('account'\)/);
+});
+
 test('Comida and requests keep both existing bar preferences and entry actions in Más', () => {
   const home = html.slice(html.indexOf('id="settings-home"'), html.indexOf('id="settings-detail"'));
   for (const section of ['comida', 'requests']) {

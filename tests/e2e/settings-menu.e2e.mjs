@@ -90,6 +90,9 @@ test('real settings: seven groups, equal update geometry, visible real version, 
     try {
       await page.waitForSelector('[data-settings-category]', { timeout: 5000 });
       const before = await page.evaluate(() => JSON.stringify(attendanceRepository.getAll()));
+      const account = await page.locator('#settings-account').boundingBox();
+      const shortcuts = await page.locator('.settings-shortcuts').boundingBox();
+      assert.ok(account.height >= 44 && account.width >= 44 && account.y + account.height <= shortcuts.y, 'account comes first with a touch target');
       const geometry = await page.evaluate(() => {
         const update = document.getElementById('btn-settings-update').getBoundingClientRect();
         const rows = [...document.querySelectorAll('[data-settings-category]')].map(button => {
@@ -108,6 +111,10 @@ test('real settings: seven groups, equal update geometry, visible real version, 
       }
       assert.equal(geometry.version.text, 'v' + geometry.actual);
       assert.ok(geometry.version.y >= geometry.update.bottom && geometry.version.y - geometry.update.bottom <= 14);
+      if (evidence && width === 390 && ['dark', 'light'].includes(theme)) {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.screenshot({ path: evidence + '/settings-google-390-' + theme + '.png' });
+      }
       if (evidence && width === 390 && theme === 'dark') {
         await page.screenshot({ path: evidence + '/settings-home-390-dark.png' });
         await page.locator('.app-version').scrollIntoViewIfNeeded();
@@ -245,6 +252,153 @@ test('repair feedback remains visible from Help when repair is blocked or fails'
   } finally { await context.close(); }
 });
 
+
+async function syntheticAccount(page, connected = false) {
+  await page.evaluate(connected => {
+    window.settingsAuthCalls = [];
+    // UI-only availability fixture; Firebase was already initialized as unavailable and no SDK/auth is invoked.
+    window.MiniFirebaseFieldConfig = { endpoint: '/synthetic-account-ui-only' };
+    const status = document.getElementById('firebase-link-status');
+    const login = document.getElementById('firebase-link-login'), logout = document.getElementById('firebase-link-logout');
+    window.setSettingsIdentity = (email = '', name = '') => {
+      Object.assign(status.dataset, { accountEmail: email, accountName: name, accountPhoto: '', linkBusy: 'false' });
+      login.hidden = !!email; logout.hidden = !email; login.disabled = logout.disabled = false;
+    };
+    login.addEventListener('click', () => settingsAuthCalls.push({ action: 'login', active: navigator.userActivation.isActive }));
+    logout.addEventListener('click', () => { settingsAuthCalls.push({ action: 'logout' }); setSettingsIdentity(); });
+    setSettingsIdentity(connected ? 'ana@example.test' : '', connected ? 'Ana Prueba' : '');
+  }, connected);
+}
+
+test('top Google card directly reuses login once on a fresh tap and never forces guest sign-in', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await syntheticAccount(page);
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'signed-out');
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), []);
+    await page.click('#settings-account');
+    await page.waitForSelector('[data-account-summary]');
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), [{ action: 'login', active: true }]);
+    assert.equal(await page.getAttribute('.mini-p2p-shell', 'data-connection-screen'), 'account');
+    await page.click('[data-p2p-close]');
+    await page.waitForFunction(() => document.activeElement.id === 'settings-account');
+    await page.click('#settings-reports');
+    assert.equal(await page.isVisible('#reports-view'), true);
+    await page.click('#nav-more');
+    assert.equal(await page.isVisible('#more-view'), true);
+    assert.equal((await page.evaluate(() => settingsAuthCalls)).length, 1);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('Google account opening failure announces a retry without running the account task or claiming sign-in', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await syntheticAccount(page);
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'signed-out');
+    await page.evaluate(() => {
+      window.settingsOriginalOpener = window.openP2PTransferModal;
+      window.settingsAccountTasks = [];
+      window.miniConnectionsMenu = { task: (...args) => settingsAccountTasks.push(args) };
+      // Synthetic UI failure only: do not invoke any Firebase or real authentication service.
+      window.openP2PTransferModal = async () => { throw new Error('synthetic-account-open-failure-internal'); };
+    });
+    await page.click('#settings-account');
+    const message = 'No se pudo abrir la cuenta. Vuelve a intentarlo.';
+    const toast = page.locator('#toast-container .toast').filter({ hasText: message });
+    await toast.waitFor({ state: 'visible', timeout: 3000 });
+    assert.equal(await toast.textContent(), message, 'the visible retry advice never exposes error internals');
+    assert.equal(await page.locator('#toast-container').getAttribute('role'), 'status');
+    assert.equal(await page.locator('#toast-container').getAttribute('aria-live'), 'polite');
+    assert.deepEqual(await page.evaluate(() => settingsAccountTasks), [], 'a rejected opener never starts the account task');
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), [{ action: 'login', active: true }]);
+    assert.equal(await page.getAttribute('#settings-account', 'data-account-state'), 'signed-out');
+    assert.equal(await page.locator('#settings-account').isEnabled(), true, 'a failed opening leaves retry available');
+    assert.equal(await page.locator('.mini-p2p-overlay,[data-account-summary]').count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'settings-account');
+    assert.equal(await page.isVisible('#more-view'), true);
+    if (evidence) await page.screenshot({ path: evidence + '/settings-account-open-failure.png' });
+
+    await page.evaluate(() => { window.openP2PTransferModal = settingsOriginalOpener; });
+    await page.click('#settings-account');
+    await page.waitForSelector('[data-account-summary]');
+    assert.equal(await page.getAttribute('.mini-p2p-shell', 'data-connection-screen'), 'account');
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), [
+      { action: 'login', active: true }, { action: 'login', active: true },
+    ], 'each real retry tap keeps its original login gesture');
+    await page.click('[data-p2p-close]');
+    await page.waitForFunction(() => document.activeElement.id === 'settings-account');
+    await page.click('#settings-reports');
+    assert.equal(await page.isVisible('#reports-view'), true, 'guest navigation remains available');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('signed-in Google card follows metadata, safe photos, account management, logout and keyboard focus', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await syntheticAccount(page, true);
+    await page.waitForFunction(() => document.getElementById('settings-account').textContent.includes('Ana Prueba'));
+    await page.focus('#settings-account');
+    await page.route('https://lh3.googleusercontent.com/synthetic-avatar.png', route => route.fulfill({ path: ROOT + '/vendor/google-g.png' }));
+    await page.evaluate(() => { document.getElementById('firebase-link-status').dataset.accountPhoto = 'https://lh3.googleusercontent.com/synthetic-avatar.png'; });
+    await page.waitForFunction(() => !document.getElementById('settings-account-photo').hidden);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'settings-account');
+    await page.evaluate(() => {
+      const status = document.getElementById('firebase-link-status');
+      status.dataset.accountName = 'Nombre Actualizado'; status.dataset.accountPhoto = 'https://untrusted.invalid/avatar.png';
+    });
+    await page.waitForFunction(() => document.getElementById('settings-account').textContent.includes('Nombre Actualizado'));
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'settings-account');
+    assert.equal(await page.locator('#settings-account-photo').getAttribute('src'), null);
+    assert.equal(await page.locator('#settings-account-initial').textContent(), 'N');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('[data-account-summary]');
+    assert.equal(await page.getAttribute('.mini-p2p-shell', 'data-connection-screen'), 'account');
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), []);
+    await page.click('[data-mini-header-back]');
+    assert.equal(await page.getAttribute('.mini-p2p-shell', 'data-connection-screen'), 'home');
+    await page.click('[data-mini-header-account]');
+    await page.waitForSelector('[data-account-summary]');
+    await page.click('#firebase-link-logout');
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'signed-out');
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), [{ action: 'logout' }]);
+    await page.click('[data-p2p-close]');
+    await page.waitForFunction(() => document.activeElement.id === 'settings-account');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('unavailable and offline account states stay honest without blocking guest actions', async () => {
+  const { context, page, errors } = await device();
+  try {
+    assert.equal(await page.getAttribute('#settings-account', 'data-account-state'), 'unavailable');
+    assert.match(await page.locator('#settings-account').textContent(), /no está habilitado/);
+    await page.click('#settings-account');
+    await page.waitForSelector('[data-account-summary]');
+    assert.equal(await page.getAttribute('.mini-p2p-shell', 'data-connection-screen'), 'account');
+    await page.click('[data-p2p-close]');
+    await syntheticAccount(page);
+    await context.setOffline(true);
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'offline');
+    await page.click('#settings-account');
+    await page.waitForSelector('[data-account-summary]');
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), []);
+    await page.click('[data-p2p-close]');
+    await page.click('[data-settings-category="attendance"]');
+    assert.equal(await page.isVisible('#settings-detail'), true);
+    await page.keyboard.press('Escape');
+    await context.setOffline(false);
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'signed-out');
+    await page.evaluate(() => setSettingsIdentity('ana@example.test', 'Ana Prueba'));
+    await context.setOffline(true);
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'connected');
+    assert.match(await page.locator('#settings-account').textContent(), /Sesión iniciada/);
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), []);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test('Más still opens Comida when it is off the bar and preserves the chosen slot', async () => {
   const { context, page, errors } = await device();
   try {
@@ -262,6 +416,53 @@ test('Más still opens Comida when it is off the bar and preserves the chosen sl
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.isVisible('#nav-comida'), true);
     assert.equal(await page.isVisible('#nav-requests'), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('verifier: busy, signed-in and offline activation cannot start login', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await syntheticAccount(page);
+    const before = await page.evaluate(() => JSON.stringify(attendanceRepository.getAll()));
+    await page.evaluate(() => {
+      window.verifierAccountOpens = 0;
+      window.openP2PTransferModal = async () => { verifierAccountOpens++; };
+      window.miniConnectionsMenu = { task() {} };
+      document.getElementById('firebase-link-status').dataset.linkBusy = 'true';
+    });
+    await page.waitForFunction(() => document.getElementById('settings-account').disabled);
+    // Dispatch deliberately bypasses native disabled-button suppression to check the handler's own guard.
+    await page.locator('#settings-account').dispatchEvent('click');
+    assert.deepEqual(await page.evaluate(() => [settingsAuthCalls, verifierAccountOpens]), [[], 0]);
+    await page.evaluate(() => setSettingsIdentity('verifier@example.test', 'Verifier'));
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'connected');
+    await page.click('#settings-account');
+    assert.deepEqual(await page.evaluate(() => [settingsAuthCalls, verifierAccountOpens]), [[], 1]);
+    await page.evaluate(() => setSettingsIdentity());
+    await context.setOffline(true);
+    await page.waitForFunction(() => document.getElementById('settings-account').dataset.accountState === 'offline');
+    await page.click('#settings-account');
+    assert.deepEqual(await page.evaluate(() => [settingsAuthCalls, verifierAccountOpens]), [[], 2]);
+    assert.equal(await page.evaluate(() => JSON.stringify(attendanceRepository.getAll())), before);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('verifier: disallowed account photos never initiate a resource request', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await syntheticAccount(page, true);
+    const attempted = [];
+    page.on('request', request => { if (request.url().includes('verifier-avatar')) attempted.push(request.url()); });
+    for (const url of ['https://untrusted.invalid/verifier-avatar.png', 'https://googleusercontent.com.evil.invalid/verifier-avatar.png', 'http://lh3.googleusercontent.com/verifier-avatar.png', 'https://user:secret@lh3.googleusercontent.com/verifier-avatar.png']) {
+      await page.evaluate(url => { document.getElementById('firebase-link-status').dataset.accountPhoto = url; }, url);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await page.locator('#settings-account-photo').getAttribute('src'), null);
+      assert.equal(await page.locator('#settings-account-initial').isVisible(), true);
+    }
+    assert.deepEqual(attempted, []);
+    assert.deepEqual(await page.evaluate(() => settingsAuthCalls), []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

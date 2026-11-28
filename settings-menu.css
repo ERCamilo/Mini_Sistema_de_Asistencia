@@ -119,3 +119,34 @@
 #settings-detail .toggle-slider::before { background: var(--bg-color); }
 /* viewIn's retained transform would make fixed category screens relative to Más. */
 body #more-view:not(.hidden) { animation: none; }
+
+.settings-account {
+    height: auto;
+    min-height: 88px;
+    margin-bottom: 16px;
+}
+.settings-account .settings-category-copy { overflow-wrap: anywhere; }
+.settings-account-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--input-bg);
+    color: var(--accent-color);
+    font-size: 20px;
+    font-weight: 700;
+    overflow: hidden;
+}
+.settings-account-avatar img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+.settings-account-avatar #settings-account-photo {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+}
+.settings-account:disabled { opacity: .7; cursor: wait; }
