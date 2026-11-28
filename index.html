@@ -1856,6 +1856,10 @@
             transform: rotate(135deg);
         }
 
+        body .nav-fab[data-report-return] .fab-glyph {
+            transform: none;
+        }
+
         /* Hoja inferior "Agregar empleado": sube desde abajo, la barra inferior sigue visible */
         .add-sheet-backdrop {
             position: fixed;
@@ -2957,7 +2961,7 @@
             </button>
             <div class="settings-shortcuts" aria-label="Accesos rápidos">
                 <button type="button" id="connections-open" aria-haspopup="dialog" onclick="openP2PTransferModal()"><span class="ic" data-icon="link" data-icon-vector aria-hidden="true"></span> Conexiones</button>
-                <button type="button" id="settings-reports" onclick="switchView('reports')"><span class="ic" data-icon="reports" data-icon-vector aria-hidden="true"></span> Reportes</button>
+                <button type="button" id="settings-reports" onclick="switchView('reports', event.currentTarget)"><span class="ic" data-icon="reports" data-icon-vector aria-hidden="true"></span> Reportes</button>
             </div>
             <p class="settings-label">AJUSTES</p>
             <nav class="settings-categories" aria-label="Categorías de ajustes">
@@ -3802,6 +3806,7 @@
     <script src="./p2p-backup-bridge.js"></script>
     <script src="./vendor/qrcode.js"></script>
     <script src="./back-navigation.js"></script>
+    <script src="./report-navigation.js"></script>
     <script src="./mini-welcome.js"></script>
     <script src="./employee-proposal.js"></script>
     <script src="./employee-proposal-sender.js"></script>
@@ -3846,6 +3851,7 @@
         let editingRequestTemplateId = null;
         let currentFilter = 'all';
         let currentView = 'attendance';
+        const reportNavigation = window.ReportNavigation.mount({ document, showView: switchView, renderIcons: applyIcons });
         let selectedDate = window.LocalDate.toLocalDateKey();
         let currentWeekStart = new Date();
         let selectedUserId = null;
@@ -5583,6 +5589,7 @@
 
         // The center + is contextual: closes the open big modal, else toggles the add sheet.
         function handleNavFab() {
+            if (currentView === 'reports') { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
             if (activeBigModal === 'comida-sheet') { window.ComidaUI.closeSheet(); return; }
             if (activeBigModal) { closeModal(activeBigModal); return; }
             if (currentView === 'comida') { window.ComidaUI.openAdd(); return; }
@@ -5621,6 +5628,7 @@
             const open = document.querySelector('.modal.active');
             if (open) return () => closeModal(open.id);
             if (currentView === 'more' && settingsMenu.current()) return () => settingsMenu.back();
+            if (currentView === 'reports') return reportNavigation.close;
             if (currentView !== 'attendance') return () => switchView('attendance');
             return null;
         }
@@ -5658,6 +5666,7 @@
                 if (document.body.classList.contains('add-menu-open')) { closeAddMenu(); return; }
                 const open = document.querySelector('.modal.active');
                 if (open) { closeModal(open.id); return; }
+                if (currentView === 'reports') { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
                 if (currentView === 'more') settingsMenu.back();
                 return;
             }
@@ -6581,7 +6590,8 @@
             window.ComidaUI.setNavSlot(slot);
         }
 
-        function switchView(view) {
+        function switchView(view, invoker = document.activeElement) {
+            reportNavigation.transition(currentView, view, invoker);
             if (view !== 'more') settingsMenu.reset();
             closeAddMenu();
             if (activeBigModal) closeModal(activeBigModal);

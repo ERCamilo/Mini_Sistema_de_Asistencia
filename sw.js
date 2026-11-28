@@ -94,6 +94,7 @@ const PRECACHE_ASSETS = [
   './p2p-backup-bridge.js',
   './vendor/qrcode.js',
   './back-navigation.js',
+  './report-navigation.js',
   './mini-welcome.js',
   './p2p-roster-ui.js',
   './connection-menu.js',
