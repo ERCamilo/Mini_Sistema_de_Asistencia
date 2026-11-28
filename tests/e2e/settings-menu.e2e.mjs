@@ -1,0 +1,187 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { loadPlaywright, serve, ROOT } from '../tutorials/lib.mjs';
+
+const evidence = process.env.SETTINGS_EVIDENCE_DIR;
+let browser, server, base;
+before(async () => {
+  const { chromium } = await loadPlaywright();
+  server = await serve(ROOT);
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch();
+  if (evidence) await mkdir(evidence, { recursive: true });
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function device(width = 390, theme = 'dark') {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(base + 'manifest.json');
+  await page.evaluate(theme => {
+    localStorage.setItem('appTheme', theme);
+    localStorage.setItem('tutorialsSeen', '["marcar-asistencia"]');
+    localStorage.setItem('storageHelpSnoozedUntil', String(Date.now() + 864e5));
+    localStorage.setItem('users', JSON.stringify([{ id: 'settings-user', name: 'Prueba Ajustes', number: '01', position: 'Oficial' }]));
+    localStorage.setItem('attendance', JSON.stringify({ '2026-10-01': { 'settings-user': { status: 'present', hours: 8 } } }));
+  }, theme);
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await page.fill('#mini-welcome-name', 'Ajustes');
+  await page.click('.mini-welcome-submit');
+  await page.waitForFunction(() => typeof attendanceRepository !== 'undefined' && localDbReady);
+  await page.click('#nav-more');
+  return { context, page, errors };
+}
+
+const groups = ['attendance', 'backups', 'employees', 'storage', 'help'];
+test('real settings: seven groups, equal update geometry, visible real version, five themes and narrow/fullscreen layouts', async () => {
+  for (const width of [320, 390, 736, 1200]) for (const theme of ['dark', 'light', 'contrast', 'ocean', 'sol']) {
+    const { context, page, errors } = await device(width, theme);
+    try {
+      await page.waitForSelector('[data-settings-category]', { timeout: 5000 });
+      const before = await page.evaluate(() => JSON.stringify(attendanceRepository.getAll()));
+      const geometry = await page.evaluate(() => {
+        const update = document.getElementById('btn-settings-update').getBoundingClientRect();
+        const rows = [...document.querySelectorAll('[data-settings-category]')].map(button => {
+          const r = button.getBoundingClientRect(); return { width: r.width, height: r.height, vector: !!button.querySelector('svg') };
+        });
+        const version = document.querySelector('.app-version').getBoundingClientRect();
+        return { update: { width: update.width, height: update.height, bottom: update.bottom }, rows,
+          version: { y: version.y, text: document.getElementById('mini-version').textContent }, actual: MiniAppVersion.APP_VERSION,
+          overflow: document.documentElement.scrollWidth > innerWidth };
+      });
+      assert.equal(geometry.rows.length, 7);
+      assert.equal(geometry.overflow, false);
+      for (const row of geometry.rows) {
+        assert.equal(row.width, geometry.update.width); assert.equal(row.height, geometry.update.height);
+        assert.ok(row.height >= 44 && row.vector, 'category has a touch target and local SVG');
+      }
+      assert.equal(geometry.version.text, 'v' + geometry.actual);
+      assert.ok(geometry.version.y >= geometry.update.bottom && geometry.version.y - geometry.update.bottom <= 14);
+      if (evidence && width === 390 && theme === 'dark') {
+        await page.screenshot({ path: evidence + '/settings-home-390-dark.png' });
+        await page.locator('.app-version').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: evidence + '/settings-update-390-dark.png' });
+        await page.evaluate(() => scrollTo(0, 0));
+      }
+      for (const group of groups) {
+        await page.click(`[data-settings-category="${group}"]`);
+        await page.waitForSelector(`#settings-detail:not([hidden]) [data-settings-panel="${group}"]:not([hidden])`);
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'settings-back');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        if (width <= 736) {
+          const rect = await page.locator('#settings-detail').boundingBox();
+          assert.equal(rect.x, 0); assert.equal(rect.y, 0); assert.equal(rect.width, width);
+        }
+        const touch = await page.locator('#settings-detail').evaluate(node => [...node.querySelectorAll('button,input,label.toggle-switch')]
+          .filter(control => control.getClientRects().length && !control.disabled && getComputedStyle(control).opacity !== '0')
+          .filter(control => !control.matches('input[type="checkbox"]'))
+          .map(control => ({ name: control.id || control.textContent.trim(), height: control.getBoundingClientRect().height, width: control.getBoundingClientRect().width })));
+        for (const control of touch) assert.ok(control.height >= 44 && control.width >= 44, `${theme}/${width}: ${JSON.stringify(control)}`);
+        if (evidence && width === 390 && theme === 'dark' && group === 'backups') await page.screenshot({ path: evidence + '/settings-backups-390-dark.png' });
+        await page.keyboard.press('Escape');
+        assert.equal(await page.isVisible('#settings-detail'), false);
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.settingsCategory), group);
+      }
+      assert.equal(await page.evaluate(() => JSON.stringify(attendanceRepository.getAll())), before, 'browsing does not change stored attendance');
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
+
+test('back/Escape and modal focus keep category navigation below confirmations and existing dialogs', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await page.click('[data-settings-category="appearance"]');
+    await page.waitForSelector('#theme-menu.active');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.settingsCategory), 'appearance');
+    await page.click('[data-settings-category="backups"]');
+    await page.click('#btn-archive-months');
+    await page.waitForSelector('#modal-archive-months.active');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.isVisible('#settings-detail'), true, 'first Escape closes only the dialog');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-archive-months');
+    await page.click('#settings-back');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.settingsCategory), 'backups');
+    await page.click('[data-settings-category="storage"]');
+    await page.evaluate(() => { window.__settingsConfirmation = showConfirm('Prueba sin borrado', { danger: true }); });
+    await page.keyboard.press('Escape');
+    assert.equal(await page.isVisible('#settings-detail'), true);
+    assert.equal(await page.evaluate(() => __settingsConfirmation), false);
+    await page.evaluate(() => resolveBackLayer()());
+    assert.equal(await page.isVisible('#settings-detail'), false, 'browser back returns to categories, not attendance');
+    assert.equal(await page.isVisible('#more-view'), true);
+    await page.click('[data-settings-category="employees"]');
+    await page.click('#nav-attendance');
+    await page.click('#nav-more');
+    assert.equal(await page.isVisible('#settings-detail'), false, 'switching primary views resets the category');
+    await page.click('#settings-reports');
+    assert.equal(await page.isVisible('#reports-view'), true, 'report shortcut uses the existing real view');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('connections shortcut and group open the real existing shell; update still checks without reloading', async () => {
+  const { context, page, errors } = await device();
+  try {
+    for (const selector of ['#connections-open', '[data-settings-category="connections"]']) {
+      await page.click(selector);
+      await page.waitForSelector('.mini-p2p-overlay');
+      await page.evaluate(() => closeP2PTransferModal());
+      await page.waitForSelector('.mini-p2p-overlay', { state: 'detached' });
+      assert.equal(await page.evaluate(() => document.activeElement.matches('#connections-open,[data-settings-category="connections"]')), true);
+    }
+    let requests = 0;
+    await page.route('**/app-release.json?**', route => { requests++; return route.fulfill({ status: 503, body: 'unavailable' }); });
+    await page.click('#btn-settings-update');
+    await page.waitForFunction(() => /No se pudo|conexión|conexi[oó]n|Sin conexi[oó]n/.test(document.getElementById('app-update-status').textContent));
+    assert.ok(requests > 0, 'update checks the actual catalog');
+    assert.equal(await page.isVisible('#more-view'), true);
+
+    const current = await page.evaluate(() => MiniAppVersion.APP_VERSION);
+    const next = current.replace(/\d+$/, number => String(Number(number) + 1));
+    await page.unroute('**/app-release.json?**');
+    await page.route('**/app-release.json?**', route => route.fulfill({ json: {
+      version: next,
+      changelog: [{ version: next, date: '2026-11-18', title: 'Prueba local', items: ['Actualización de prueba.'] }],
+    } }));
+    await page.click('#btn-settings-update');
+    await page.waitForSelector('#update-modal.active');
+    await page.click('[data-release-defer]');
+    assert.equal(await page.isVisible('#update-modal'), false);
+    assert.equal(await page.isVisible('#more-view'), true);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-settings-update');
+
+    await page.click('[data-settings-category="help"]');
+    const repair = page.getByRole('button', { name: 'Reparar interfaz', exact: true });
+    await repair.click();
+    await page.waitForSelector('#interface-repair-modal.active');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.isVisible('#settings-detail'), true);
+    assert.equal(await repair.evaluate(button => document.activeElement === button), true);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('Más still opens Comida when it is off the bar and preserves the chosen slot', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await page.click('#more-section-requests-toggle + .toggle-slider');
+    assert.equal(await page.isVisible('#nav-requests'), true);
+    assert.equal(await page.isVisible('#nav-comida'), false);
+    const before = await page.evaluate(() => localStorage.getItem('miniComidaV1'));
+    await page.getByRole('button', { name: /Comida Toca para abrir/ }).click();
+    assert.equal(await page.isVisible('#comida-view'), true);
+    assert.equal(await page.evaluate(() => localStorage.getItem('miniComidaV1')), before);
+    await page.click('#nav-more');
+    await page.click('#more-section-comida-toggle + .toggle-slider');
+    assert.equal(await page.isVisible('#nav-requests'), false);
+    assert.equal(await page.isVisible('#nav-comida'), true);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.isVisible('#nav-comida'), true);
+    assert.equal(await page.isVisible('#nav-requests'), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

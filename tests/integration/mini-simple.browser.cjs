@@ -166,7 +166,7 @@ for(const legacy of [false,true]){
  await restoredPage.evaluate(()=>document.querySelectorAll('.modal.active').forEach(n=>closeModal(n.id)));
  await restoredPage.locator('#nav-more').focus();
  await restoredPage.locator('#nav-more').press('Enter');
- await restoredPage.locator('#btn-more-tab-data').click();
+ await restoredPage.locator('[data-settings-category="storage"]').click();
  await restoredPage.locator('[onclick="clearAllData()"]').click();
  await restoredPage.locator('#confirm-ok').click();
  await restoredPage.waitForFunction(()=>employeeRepository.getAll().length===0);

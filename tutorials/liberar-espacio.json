@@ -1,53 +1,53 @@
 {
   "id": "liberar-espacio",
   "version": 1,
-  "recordedAt": "2026-09-29T11:28:30.126Z",
-  "duration": 43.35,
+  "recordedAt": "2026-11-18T04:32:01.969Z",
+  "duration": 44.86,
   "captions": [
     {
-      "start": 1.34,
-      "end": 5.94,
+      "start": 1.73,
+      "end": 6.33,
       "text": "Con los meses, Mini acumula mucha asistencia. Archivá los meses viejos en un archivo, sin perder nada."
     },
     {
-      "start": 5.94,
-      "end": 9.02,
+      "start": 6.33,
+      "end": 9.43,
       "text": "1 · Abrí \"Más\"."
     },
     {
-      "start": 9.02,
-      "end": 12.03,
-      "text": "2 · Entrá a \"Datos\"."
+      "start": 9.43,
+      "end": 13.19,
+      "text": "2 · Entrá a \"Respaldos y restauración\"."
     },
     {
-      "start": 12.03,
-      "end": 16.09,
+      "start": 13.19,
+      "end": 17.24,
       "text": "3 · Primero guardá un \"Respaldo completo\"."
     },
     {
-      "start": 16.09,
-      "end": 19.69,
+      "start": 17.24,
+      "end": 20.83,
       "text": "4 · Tocá \"Archivar meses antiguos\"."
     },
     {
-      "start": 19.69,
-      "end": 26.63,
+      "start": 20.83,
+      "end": 27.83,
       "text": "5 · Elegí cuántos meses mantener en el celular. Recomendado: 3."
     },
     {
-      "start": 26.63,
-      "end": 32.57,
+      "start": 27.83,
+      "end": 33.93,
       "text": "6 · Tocá \"Guardar archivo y archivar\": se descarga un archivo con los meses viejos."
     },
     {
-      "start": 32.57,
-      "end": 36.95,
+      "start": 33.93,
+      "end": 38.46,
       "text": "7 · Con el archivo guardado, confirmá \"Archivar\"."
     },
     {
-      "start": 36.95,
-      "end": 43.25,
-      "text": "¡Listo! Si algún día necesitás esos meses, restaurá el archivo desde \"Datos\"."
+      "start": 38.46,
+      "end": 44.76,
+      "text": "¡Listo! Si algún día necesitás esos meses, restaurá el archivo desde \"Respaldos y restauración\"."
     }
   ]
 }

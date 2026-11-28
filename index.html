@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="./employee-report.css">
     <link rel="stylesheet" href="./comida.css">
     <link rel="stylesheet" href="./app-updates.css">
+    <link rel="stylesheet" href="./settings-menu.css">
 
     <style>
         /* --- DEFINICIÓN DE TEMAS (VARIABLES CSS) --- */
@@ -2948,261 +2949,218 @@
     <div id="comida-view" class="hidden"></div>
 
     <div id="more-view" class="hidden">
-        <div class="view-selector">
-            <div class="view-mode-pills">
-                <button type="button" class="view-btn active" id="btn-more-tab-settings" onclick="setMoreTab('settings')">
-                    <span class="ic" data-icon="settings"></span> Ajustes
-                </button>
-                <button type="button" class="view-btn" id="btn-more-tab-data" onclick="setMoreTab('data')">
-                    <span class="ic" data-icon="backup"></span> Gestión de Datos
-                </button>
+        <div id="settings-home" class="settings-home">
+            <div class="settings-shortcuts" aria-label="Accesos rápidos">
+                <button type="button" id="connections-open" aria-haspopup="dialog" onclick="openP2PTransferModal()"><span class="ic" data-icon="link" data-icon-vector aria-hidden="true"></span> Conexiones</button>
+                <button type="button" id="settings-reports" onclick="switchView('reports')"><span class="ic" data-icon="reports" data-icon-vector aria-hidden="true"></span> Reportes</button>
             </div>
+            <p class="settings-label">AJUSTES</p>
+            <nav class="settings-categories" aria-label="Categorías de ajustes">
+                <button type="button" class="settings-category" data-settings-category="appearance" aria-haspopup="dialog">
+                    <span class="ic" data-icon="palette" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Apariencia</strong><small>Tema de color e íconos</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="attendance">
+                    <span class="ic" data-icon="bell" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Asistencia y avisos</strong><small>Recordatorio diario</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="connections" aria-haspopup="dialog">
+                    <span class="ic" data-icon="link" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Conexiones</strong><small>Internet o conexión directa</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="backups">
+                    <span class="ic" data-icon="backup" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Respaldos y restauración</strong><small>Guardar, archivar y recuperar</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="employees">
+                    <span class="ic" data-icon="employees" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Empleados y planillas</strong><small>Importar, exportar y organizar</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="storage">
+                    <span class="ic" data-icon="package" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Almacenamiento</strong><small>Espacio y datos del dispositivo</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="help">
+                    <span class="ic" data-icon="settings" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Aplicación y ayuda</strong><small>Instalación, tutoriales y novedades</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+            </nav>
+            <div class="settings-section settings-home-sections">
+                <div class="settings-section-title">
+                    <span class="ic" data-icon="more" data-icon-vector aria-hidden="true"></span> Secciones
+                </div>
+                <div class="reminder-config" style="margin-bottom:0;">
+                    <div class="reminder-row">
+                        <button type="button" class="more-section-open" onclick="switchView('requests')">
+                            <span class="ic" data-icon="requests" data-icon-vector aria-hidden="true"></span>
+                            <span><span class="reminder-label">Reportes y Solicitudes</span><span class="reminder-hint" id="more-section-requests-hint">Toca para abrir</span></span>
+                        </button>
+                        <label class="toggle-switch" aria-label="Reportes en la barra">
+                            <input type="checkbox" id="more-section-requests-toggle" onchange="setNavSection('requests', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="reminder-row">
+                        <button type="button" class="more-section-open" onclick="switchView('comida')">
+                            <span class="ic" data-icon="food" data-icon-vector aria-hidden="true"></span>
+                            <span><span class="reminder-label">Comida</span><span class="reminder-hint" id="more-section-comida-hint">Toca para abrir</span></span>
+                        </button>
+                        <label class="toggle-switch" aria-label="Comida en la barra">
+                            <input type="checkbox" id="more-section-comida-toggle" onchange="setNavSection('comida', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="reminder-hint" style="padding:8px 4px 0;">El interruptor elige cuál de las dos ocupa el espacio de la barra. La otra se abre desde aquí.</div>
+            </div>
+            <footer class="settings-home-update">
+                <button type="button" class="settings-category" id="btn-settings-update" onclick="window.MiniUpdates.check()">
+                    <span class="ic" data-icon="refresh" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Actualizar</strong><small>Buscar una nueva versión</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <div class="app-version">
+                    <div>Mini versión <span id="mini-version" data-app-version>—</span></div>
+                    <div>Actualizado: <span id="mini-build-date">—</span></div>
+                </div>
+                <p id="app-update-status" role="status" aria-live="polite"></p>
+            </footer>
         </div>
-
-        <div class="dashboard-panel" style="padding-top:0;">
-
-            <!-- PESTAÑA 1: AJUSTES -->
-            <div id="more-tab-settings-panel">
-                <!-- SECCIÓN: SECCIONES DE LA BARRA (Reportes / Comida) -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="more"></span> Secciones
-                    </div>
-                    <div class="reminder-config" style="margin-bottom:0;">
-                        <div class="reminder-row">
-                            <button type="button" class="more-section-open" onclick="switchView('requests')">
-                                <span class="ic" data-icon="requests"></span>
-                                <span><span class="reminder-label">Reportes y Solicitudes</span><span class="reminder-hint" id="more-section-requests-hint">Toca para abrir</span></span>
-                            </button>
-                            <label class="toggle-switch" aria-label="Reportes en la barra">
-                                <input type="checkbox" id="more-section-requests-toggle" onchange="setNavSection('requests', this.checked)">
-                                <span class="toggle-slider"></span>
-                            </label>
+        <div id="settings-detail" class="settings-detail" aria-labelledby="settings-title" hidden>
+            <header class="settings-detail-header">
+                <button type="button" id="settings-back" class="settings-back"><span class="ic" data-icon="chevronLeft" data-icon-vector aria-hidden="true"></span> Atrás</button>
+                <h2 id="settings-title"></h2>
+            </header>
+            <section data-settings-panel="attendance" hidden>
+                <div class="reminder-config" style="margin-bottom:12px;">
+                    <div class="reminder-row">
+                        <div>
+                            <div class="reminder-label">Recordatorio diario</div>
+                            <div class="reminder-hint" id="reminder-status">Desactivado</div>
                         </div>
-                        <div class="reminder-row">
-                            <button type="button" class="more-section-open" onclick="switchView('comida')">
-                                <span class="ic" data-icon="food"></span>
-                                <span><span class="reminder-label">Comida</span><span class="reminder-hint" id="more-section-comida-hint">Toca para abrir</span></span>
-                            </button>
-                            <label class="toggle-switch" aria-label="Comida en la barra">
-                                <input type="checkbox" id="more-section-comida-toggle" onchange="setNavSection('comida', this.checked)">
-                                <span class="toggle-slider"></span>
-                            </label>
+                        <label class="toggle-switch" aria-label="Recordatorio diario">
+                            <input type="checkbox" id="reminder-toggle" onchange="toggleReminder(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="reminder-row" id="reminder-time-row" style="display:none;">
+                        <div>
+                            <div class="reminder-label">Hora del recordatorio</div>
+                            <div class="reminder-hint">Aviso local: solo suena con la app abierta</div>
                         </div>
-                    </div>
-                    <div class="reminder-hint" style="padding:8px 4px 0;">El interruptor elige cuál de las dos ocupa el espacio de la barra. La otra se abre desde aquí.</div>
-                </div>
-
-                <!-- SECCIÓN: HERRAMIENTAS Y REPORTES -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="reports"></span> Herramientas y Reportes
-                    </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option" onclick="switchView('reports')">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="reports"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Reportes de asistencia</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Generar reporte en PDF o Excel</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openModal('theme-menu')">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="palette"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Apariencia</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Tema de color e íconos</div>
-                            </div>
-                        </button>
+                        <input type="time" id="reminder-time" class="time-input" aria-label="Hora del recordatorio" value="09:00"
+                            onchange="updateReminderTime(this.value)">
                     </div>
                 </div>
-
-                <!-- SECCIÓN: SISTEMA Y AJUSTES -->
-                <div class="settings-section" style="margin-bottom:0;">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="settings"></span> Sistema y Notificaciones
+            </section>
+            <section data-settings-panel="backups" hidden>
+                <button type="button" class="export-option" id="btn-download-backup" onclick="downloadJSON()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="backup" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-color);">Respaldo completo (JSON)</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Descargar empleados, asistencias, solicitudes y ajustes</div>
                     </div>
-                    <div class="reminder-config" style="margin-bottom:12px;">
-                        <div class="reminder-row">
-                            <div>
-                                <div class="reminder-label">Recordatorio diario</div>
-                                <div class="reminder-hint" id="reminder-status">Desactivado</div>
-                            </div>
-                            <label class="toggle-switch">
-                                <input type="checkbox" id="reminder-toggle" onchange="toggleReminder(this.checked)">
-                                <span class="toggle-slider"></span>
-                            </label>
-                        </div>
-                        <div class="reminder-row" id="reminder-time-row" style="display:none;">
-                            <div>
-                                <div class="reminder-label">Hora del recordatorio</div>
-                                <div class="reminder-hint">Aviso local: solo suena con la app abierta</div>
-                            </div>
-                            <input type="time" id="reminder-time" class="time-input" value="09:00"
-                                onchange="updateReminderTime(this.value)">
-                        </div>
+                </button>
+                <button type="button" class="export-option" id="btn-archive-months" onclick="openArchiveModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="package" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-color);">Archivar meses antiguos</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Guarda los meses viejos en un archivo y libera espacio</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option" id="btn-install-pwa" onclick="installPWA()"
-                            style="opacity:0.4; cursor:not-allowed;">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="install"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);" id="install-pwa-label">Instalar App</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="install-pwa-hint">Verificando disponibilidad...</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-tutorials" onclick="openTutorials()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="play"></span></span>
-                            <div>
-                                <div style="font-weight: 600;">Tutoriales</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Videos cortos: marcar asistencia, agregar empleados, archivar meses</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-free-storage" onclick="freeStorageSpace()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="trash"></span></span>
-                            <div>
-                                <div style="font-weight: 600;">Liberar espacio</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="storage-usage-hint">Borra copias duplicadas sin tocar tu asistencia</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-storage-mode" onclick="toggleStorageMode()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="backup"></span></span>
-                            <div>
-                                <div style="font-weight: 600;" id="storage-mode-title">Dónde se guardan los datos</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="storage-mode-hint">Revisando…</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="window.MiniUpdates.check()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="refresh"></span></span>
-                            <div>
-                                <div style="font-weight: 600;">Buscar actualizaciones</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Revisa las novedades antes de actualizar</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" onclick="openImportBackupModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="restore" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Restaurar respaldo (JSON)</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Restaurar desde archivo .json o texto pegado</div>
                     </div>
-                    <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.showNews()">Novedades</button>
-                    <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.repair()">Reparar interfaz</button>
-                    <p id="app-update-status" role="status" aria-live="polite"></p>
-                    <div class="app-version" style="margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.6;">
-                        <div>Mini versión <span id="mini-version" data-app-version>—</span></div>
-                        <div>Actualizado: <span id="mini-build-date">—</span></div>
+                </button>
+            </section>
+            <section data-settings-panel="employees" hidden>
+                <button type="button" class="export-option" onclick="openImportEmployeesModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="employees" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Importar / Actualizar empleados (JSON)</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Actualizar existentes (preserva asistencias) o reemplazar</div>
                     </div>
-                </div>
-            </div>
-
-            <!-- PESTAÑA 2: GESTIÓN DE DATOS -->
-            <div id="more-tab-data-panel" class="hidden">
-                <!-- SECCIÓN: TRANSFERENCIAS P2P -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="share"></span> Conexiones
+                </button>
+                <button type="button" class="export-option" id="btn-sheet-import" onclick="openSheetImportModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="weekly" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Importar planilla de días</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Pegar la tabla de Excel o Sheets y actualizar días de empleados existentes</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" id="connections-open" class="export-option" onclick="openP2PTransferModal()">
-                            <span style="font-size: 24px;" aria-hidden="true"><span class="ic" data-icon="link" data-icon-vector></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">SA ↔ Mini</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Internet con Google o conexión directa con código y QR</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" id="btn-sheet-export" onclick="openSheetExportModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="copy" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Exportar planilla de días</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Copiar la tabla de días (jornadas) para pegarla en Excel o Sheets</div>
                     </div>
-                </div>
-
-                <!-- SECCIÓN: DATOS Y RESPALDOS -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="backup"></span> Respaldos e Importación
+                </button>
+                <button type="button" class="export-option" onclick="openDraftImportModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="addMany" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Agregar varios / Foto OCR</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Crear empleados a mano o escanear con cámara</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option" id="btn-download-backup" onclick="downloadJSON()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="backup"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Respaldo completo (JSON)</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Descargar empleados, asistencias, solicitudes y ajustes</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-archive-months" onclick="openArchiveModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="package"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Archivar meses antiguos</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Guarda los meses viejos en un archivo y libera espacio</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openImportBackupModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="restore"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Restaurar respaldo (JSON)</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Restaurar desde archivo .json o texto pegado</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openImportEmployeesModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="employees"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Importar / Actualizar empleados (JSON)</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Actualizar existentes (preserva asistencias) o reemplazar</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-sheet-import" onclick="openSheetImportModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="weekly"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Importar planilla de días</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Pegar la tabla de Excel o Sheets y actualizar días de empleados existentes</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-sheet-export" onclick="openSheetExportModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="copy"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Exportar planilla de días</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Copiar la tabla de días (jornadas) para pegarla en Excel o Sheets</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openDraftImportModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="addMany"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Agregar varios / Foto OCR</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Crear empleados a mano o escanear con cámara</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openCopyClipboardModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="copy"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Copiar al portapapeles</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Copiar JSON simple de empleados o con 30 días de asistencia</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openWorkContextsModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="hardHat"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Obras y Cuadrillas locales</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Crear y organizar grupos locales de trabajo</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-undo-import" onclick="undoLastImport()" style="display:none;">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="refresh"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Deshacer última importación</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="undo-import-hint">Revertir el último lote importado</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" onclick="openCopyClipboardModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="copy" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Copiar al portapapeles</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Copiar JSON simple de empleados o con 30 días de asistencia</div>
                     </div>
-                </div>
-
-                <!-- SECCIÓN: ZONA DE PELIGRO -->
-                <div class="settings-section" style="margin-bottom:0;">
-                    <div class="settings-section-title" style="color:var(--danger-color);">
-                        <span class="ic" data-icon="warning"></span> Zona de Peligro
+                </button>
+                <button type="button" class="export-option" onclick="openWorkContextsModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="hardHat" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Obras y Cuadrillas locales</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Crear y organizar grupos locales de trabajo</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option export-option-danger" onclick="clearAllData()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="trash"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--danger-color);">Borrar todos los datos</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Elimina permanentemente empleados, asistencias y solicitudes</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" id="btn-undo-import" onclick="undoLastImport()" style="display:none;">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="refresh" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Deshacer última importación</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="undo-import-hint">Revertir el último lote importado</div>
                     </div>
-                </div>
-            </div>
-
+                </button>
+            </section>
+            <section data-settings-panel="storage" hidden>
+                <button type="button" class="export-option" id="btn-free-storage" onclick="freeStorageSpace()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="trash" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600;">Liberar espacio</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="storage-usage-hint">Borra copias duplicadas sin tocar tu asistencia</div>
+                    </div>
+                </button>
+                <button type="button" class="export-option" id="btn-storage-mode" onclick="toggleStorageMode()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="backup" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600;" id="storage-mode-title">Dónde se guardan los datos</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="storage-mode-hint">Revisando…</div>
+                    </div>
+                </button>
+                <h3 class="settings-danger-title">Zona de peligro</h3>
+                <button type="button" class="export-option export-option-danger" onclick="clearAllData()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="trash" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--danger-color);">Borrar todos los datos</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Elimina permanentemente empleados, asistencias y solicitudes</div>
+                    </div>
+                </button>
+            </section>
+            <section data-settings-panel="help" hidden>
+                <button type="button" class="export-option" id="btn-install-pwa" onclick="installPWA()"
+                    style="opacity:0.4; cursor:not-allowed;">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="install" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-color);" id="install-pwa-label">Instalar App</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="install-pwa-hint">Verificando disponibilidad...</div>
+                    </div>
+                </button>
+                <button type="button" class="export-option" id="btn-tutorials" onclick="openTutorials()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="play" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600;">Tutoriales</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Videos cortos: marcar asistencia, agregar empleados, archivar meses</div>
+                    </div>
+                </button>
+                <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.showNews()">Novedades</button>
+                <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.repair()">Reparar interfaz</button>
+            </section>
         </div>
     </div>
 
@@ -3862,6 +3820,7 @@
     <script src="./update-feedback.js"></script>
     <script src="./app-shell-refresh.js"></script>
     <script src="./app-updates.js"></script>
+    <script src="./settings-menu.js"></script>
     <script src="./comida-ledger.js"></script>
     <script src="./comida-store.js"></script>
     <script src="./comida-repository.js"></script>
@@ -3893,7 +3852,6 @@
         let pendingEmployeeConflict = null;
         let draftSession = null;
         let pendingDraftConflict = null;
-        let moreTab = 'settings';
         let isBulkMode = false;
         const bulkSelection = window.BulkEmployeeOperations.createBulkSelectionManager();
 
@@ -5594,6 +5552,7 @@
         }
 
         function closeModal(id) {
+            const wasOpen = document.getElementById(id)?.classList.contains('active');
             window.MiniUpdates?.onModalClosed(id);
             if (id === 'firebase-link-modal' && document.getElementById('mini-p2p-transfer-modal')) { window.closeP2PTransferModal(); return; }
             if (id === 'firebase-link-modal' && window.miniFirebaseLinkView && !window.miniFirebaseLinkView.close()) return;
@@ -5613,6 +5572,7 @@
             if (id === 'employee-number-conflict-modal' || id === 'modal-draft-import') {
                 pendingDraftConflict = null;
             }
+            if (wasOpen && currentView === 'more' && !topmostModal()) settingsMenu.restoreFocus();
         }
 
         // The center + is contextual: closes the open big modal, else toggles the add sheet.
@@ -5654,6 +5614,7 @@
             if (document.body.classList.contains('add-menu-open')) return closeAddMenu;
             const open = document.querySelector('.modal.active');
             if (open) return () => closeModal(open.id);
+            if (currentView === 'more' && settingsMenu.current()) return () => settingsMenu.back();
             if (currentView !== 'attendance') return () => switchView('attendance');
             return null;
         }
@@ -5690,7 +5651,8 @@
                 if (activeBigModal) { closeModal(activeBigModal); return; }
                 if (document.body.classList.contains('add-menu-open')) { closeAddMenu(); return; }
                 const open = document.querySelector('.modal.active');
-                if (open) closeModal(open.id);
+                if (open) { closeModal(open.id); return; }
+                if (currentView === 'more') settingsMenu.back();
                 return;
             }
 
@@ -6614,6 +6576,7 @@
         }
 
         function switchView(view) {
+            if (view !== 'more') settingsMenu.reset();
             closeAddMenu();
             if (activeBigModal) closeModal(activeBigModal);
             NAV_VIEWS.forEach(v => {
@@ -6659,19 +6622,14 @@
             renderRequestsDashboard();
         }
 
-        window.setMoreTab = (tab) => {
-            moreTab = tab;
-            renderStorageMode();
-            document.querySelectorAll('#more-view .view-mode-pills .view-btn').forEach(b => {
-                b.classList.toggle('active', b.id === 'btn-more-tab-' + tab);
-            });
-            const settingsPanel = document.getElementById('more-tab-settings-panel');
-            const dataPanel = document.getElementById('more-tab-data-panel');
-            if (settingsPanel && dataPanel) {
-                settingsPanel.classList.toggle('hidden', tab !== 'settings');
-                dataPanel.classList.toggle('hidden', tab !== 'data');
+        const settingsMenu = window.SettingsMenu.mount({
+            root: document.getElementById('more-view'),
+            refresh: renderStorageMode,
+            openDirect: group => {
+                if (group === 'appearance') openModal('theme-menu');
+                else openP2PTransferModal();
             }
-        };
+        });
 
         function setRequestsCategory(cat) {
             requestsCategory = cat;

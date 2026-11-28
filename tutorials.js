@@ -44,7 +44,7 @@
             doneText: 'Los meses viejos quedaron en el archivo que guardaste.',
             tour: [
                 { target: '#nav-more', title: 'Abrí "Más"', text: 'Acá están los ajustes y tus datos.' },
-                { target: '#btn-more-tab-data', title: 'Pestaña Datos', text: 'Tocá "Datos" para ver respaldos y archivado.' },
+                { target: '[data-settings-category="backups"]', title: 'Respaldos y restauración', text: 'Tocá "Respaldos y restauración" para ver respaldos y archivado.' },
                 { target: '#btn-download-backup', title: 'Primero, un respaldo', text: 'Tocá "Respaldo completo" y guardá el archivo. Así nada se pierde.' },
                 { target: '#btn-archive-months', title: 'Archivar meses antiguos', text: 'Tocá acá para sacar del celular los meses viejos.' },
                 { target: '.archive-keep-pills', title: '¿Cuántos meses mantener?', text: 'Tocá 3, 6 o 12 meses. Recomendado: 3. Abajo ves qué meses se archivan.' },

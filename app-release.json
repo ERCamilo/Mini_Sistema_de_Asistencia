@@ -1,6 +1,17 @@
 {
-  "version": "2.19.1",
+  "version": "2.19.2",
   "changelog": [
+    {
+      "version": "2.19.2",
+      "date": "2026-11-28",
+      "title": "Ajustes organizados en Más",
+      "items": [
+        "Encuentra respaldos, opciones de almacenamiento y ayuda en sus propias categorías.",
+        "Abre Conexiones o Reportes de asistencia con los accesos directos de Más.",
+        "Comida y Reportes y Solicitudes conservan sus accesos y la opción de aparecer en la barra.",
+        "El tutorial Liberar espacio muestra la nueva ruta de ajustes."
+      ]
+    },
     {
       "version": "2.19.1",
       "date": "2026-11-19",

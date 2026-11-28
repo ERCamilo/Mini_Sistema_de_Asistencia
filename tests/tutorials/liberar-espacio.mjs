@@ -29,8 +29,8 @@ export default {
     await say('Con los meses, Mini acumula mucha asistencia. Archivá los meses viejos en un archivo, sin perder nada.', 400);
     await say('1 · Abrí "Más".');
     await tap('#nav-more');
-    await say('2 · Entrá a "Datos".');
-    await tap('#btn-more-tab-data');
+    await say('2 · Entrá a "Respaldos y restauración".');
+    await tap('[data-settings-category="backups"]');
     await say('3 · Primero guardá un "Respaldo completo".');
     const backup = await download(() => tap('#btn-download-backup'));
     assert.equal(Object.keys(backup.attendance).length, daysBefore, 'the backup has every day');
@@ -52,6 +52,6 @@ export default {
     assert.ok(remaining.length < 90, `only ~3 months stay (got ${remaining.length} days)`);
     assert.equal(await page.evaluate(() => attendanceRepository.getTombstones().length), 0, 'archiving creates no tombstones');
     assert.equal(await page.evaluate(() => users.length), 60, 'employees untouched');
-    await say('¡Listo! Si algún día necesitás esos meses, restaurá el archivo desde "Datos".', 600);
+    await say('¡Listo! Si algún día necesitás esos meses, restaurá el archivo desde "Respaldos y restauración".', 600);
   }
 };
