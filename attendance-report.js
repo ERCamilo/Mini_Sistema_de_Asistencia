@@ -14,11 +14,15 @@
     const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
     function parseDate(s) {
         const parts = String(s).split('-');
-        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        // Calendar dates must not inherit a device timezone, DST gap, or 1900 year offset.
+        const date = new Date(0);
+        date.setUTCFullYear(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        date.setUTCHours(0, 0, 0, 0);
+        return date;
     }
     function pad(n) { return n < 10 ? '0' + n : String(n); }
     function toKey(d) {
-        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        return String(d.getUTCFullYear()).padStart(4, '0') + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
     }
     function listDays(from, to) {
         const end = parseDate(to);
@@ -26,18 +30,18 @@
         let weekIndex = 0;
         const cur = parseDate(from);
         while (cur.getTime() <= end.getTime()) {
-            const wd = cur.getDay();
+            const wd = cur.getUTCDay();
             days.push({
                 date: toKey(cur),
                 weekday: wd,
                 isSunday: wd === 0,
                 weekdayLabel: WEEKDAYS[wd],
-                dateLabel: cur.getDate() + '/' + (cur.getMonth() + 1),
+                dateLabel: cur.getUTCDate() + '/' + (cur.getUTCMonth() + 1),
                 weekIndex: weekIndex
             });
             if (wd === 0)
                 weekIndex += 1; // a Sunday closes its week
-            cur.setDate(cur.getDate() + 1);
+            cur.setUTCDate(cur.getUTCDate() + 1);
         }
         return days;
     }
@@ -88,5 +92,49 @@
         });
         return { from, to, expectedHours: expected, days, rows };
     }
-    return { buildAttendanceReport, listDays, rangeDays };
+    function isPreviewDate(value) {
+        return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && toKey(parseDate(value)) === value;
+    }
+    function buildPreviewSnapshot(input) {
+        if (!isPreviewDate(input.from) || !isPreviewDate(input.to) || input.to < input.from) {
+            throw new RangeError('The report period must contain valid, ordered ISO calendar dates.');
+        }
+        if (!Number.isFinite(input.expectedHours))
+            throw new RangeError('Expected hours must be finite.');
+        if (!Array.isArray(input.selectedEmployeeIds))
+            throw new TypeError('An explicit employee selection is required.');
+        const context = input.workContext;
+        if (context !== null && (!context || typeof context.id !== 'string' || !context.id.trim()
+            || typeof context.name !== 'string' || !context.name.trim())) {
+            throw new TypeError('An explicit work context or null is required.');
+        }
+        const byId = new Map(input.users.map(employee => [employee.id, employee]));
+        if (byId.size !== input.users.length)
+            throw new Error('Duplicate employee IDs make the selected report ambiguous.');
+        const selected = [...new Set(input.selectedEmployeeIds)].map(id => {
+            const employee = byId.get(id);
+            if (!employee || (context !== null && employee.workContextId !== context.id)) {
+                throw new Error('A selected employee is unavailable in the requested context.');
+            }
+            // Deliberate scalar projection keeps mutable repository metadata out of the snapshot.
+            return {
+                id: employee.id, number: employee.number, name: employee.name,
+                position: employee.position, sueldo: employee.sueldo, workContextId: employee.workContextId
+            };
+        });
+        const report = buildAttendanceReport(selected, input.attendance, input.from, input.to, input.expectedHours);
+        const totals = { totalHours: 0, totalRatio: 0, daysPresent: 0, overtimeHours: 0 };
+        // Aggregate the existing rounded row totals, not a second work-ratio implementation.
+        for (const field of ['totalHours', 'totalRatio', 'daysPresent', 'overtimeHours']) {
+            totals[field] = round2(report.rows.reduce((sum, row) => sum + row[field], 0));
+            if (!Number.isFinite(totals[field]))
+                throw new RangeError('Attendance hours must produce finite report totals.');
+        }
+        return {
+            ...report,
+            scope: { workContext: context === null ? null : { id: context.id, name: context.name }, employeeIds: report.rows.map(row => row.employee.id) },
+            totals
+        };
+    }
+    return { buildAttendanceReport, listDays, rangeDays, buildPreviewSnapshot };
 });

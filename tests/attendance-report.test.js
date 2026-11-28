@@ -80,3 +80,20 @@ test('absent / unrecorded days are null, never counted', () => {
   assert.equal(ana.totalHours, 0);
   assert.equal(ana.daysPresent, 0);
 });
+
+test('calendar helpers retain every requested date across timezone and year boundaries', () => {
+  const { execFileSync } = require('node:child_process');
+  for (const TZ of ['UTC', 'America/New_York', 'Asia/Tokyo', 'Pacific/Apia']) {
+    const output = execFileSync(process.execPath, ['-e', `
+      const report = require(${JSON.stringify(require.resolve('../attendance-report.js'))});
+      console.log(JSON.stringify([
+        report.rangeDays('2026-03-07', '2026-03-10'),
+        report.rangeDays('2026-03-01', '2026-03-31'),
+        report.listDays('2026-03-01', '2026-03-31').length,
+        report.listDays('2011-12-29', '2011-12-31').map(day => day.date),
+        report.listDays('0099-12-31', '0100-01-01').map(day => day.date)
+      ]));
+    `], { env: { ...process.env, TZ }, encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(output), [4, 31, 31, ['2011-12-29', '2011-12-30', '2011-12-31'], ['0099-12-31', '0100-01-01']], TZ);
+  }
+});
