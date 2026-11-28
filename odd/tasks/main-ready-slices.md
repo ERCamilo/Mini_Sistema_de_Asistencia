@@ -16,3 +16,7 @@ Use approved feature branch chain, test-first where applicable and exact review 
 - Native reliability review approved `ad1f3ca` and acknowledged lineage `review-0c44e8c3da3646f6`; advisory R3-001 identified a hidden repair notice when Help is open.
 - R3-001 follow-up: exact browser regression RED (warning present but not visible) → GREEN (blocked and failed repair feedback visible). Comida navigation initially failed at the same assertion in both base and candidate; its preference saves asynchronously. The existing test now waits for both visible nav transitions without changing Comida behavior. Adjusted base Comida check 1/1, candidate combined settings Chromium 5/5; unit 1,281 pass, zero fail, one prior TODO.
 - Follow-up evidence: `/home/ubuntu/agent-bridge/context/recovery/mini-settings-repair-status.SoQazc/` (unit, combined browser, and differential logs). The shared update status element retains its ID and live semantics; only position and matching CSS changed. Rollback: revert the follow-up commit.
+
+## S2 verification
+- Replayed the offline settings proof from `142e2ff`. Offline Chromium assertion passed on the adjusted base and exact candidate: the real active worker serves a cold offline reload, and the backup group opens and returns focus without network. Test-only; existing shell unchanged. Evidence: `mini-settings-repair-status.SoQazc/offline-settings-exact.log`.
+- S1 follow-up `d565aa3` assessed medium, `under_budget`; no automatic native review for that range.

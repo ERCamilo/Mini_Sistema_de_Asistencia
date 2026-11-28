@@ -35,6 +35,55 @@ async function device(width = 390, theme = 'dark') {
 }
 
 const groups = ['attendance', 'backups', 'employees', 'storage', 'help'];
+test('installed settings remain usable after a service-worker-backed offline reload', async () => {
+  // Keep this separate from device(): the layout tests intentionally block workers.
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, serviceWorkers: 'allow', reducedMotion: 'reduce',
+  });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(base + 'manifest.json');
+    await page.evaluate(() => {
+      localStorage.setItem('tutorialsSeen', '["marcar-asistencia"]');
+      localStorage.setItem('storageHelpSnoozedUntil', String(Date.now() + 864e5));
+      localStorage.setItem('users', JSON.stringify([{ id: 'offline-settings-user', name: 'Offline Settings', number: '01', position: 'Oficial' }]));
+    });
+    await page.goto(base, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+    const worker = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      return { state: registration.active?.state, script: navigator.serviceWorker.controller?.scriptURL };
+    });
+    assert.equal(worker.state, 'activated', 'the native worker finishes the initial online install');
+    assert.equal(worker.script, base + 'sw.js', 'the installed worker controls the first page');
+    await page.fill('#mini-welcome-name', 'Offline Settings');
+    await page.click('.mini-welcome-submit');
+    await page.waitForSelector('.mini-welcome-overlay', { state: 'detached' });
+    await page.waitForFunction(() => typeof attendanceRepository !== 'undefined' && localDbReady);
+
+    await context.setOffline(true);
+    const response = await page.reload({ waitUntil: 'networkidle' });
+    assert.ok(response, 'offline reload returns a navigation response');
+    assert.equal(response.status(), 200, 'the installed shell is available offline');
+    assert.equal(response.fromServiceWorker(), true, 'reload comes from the native worker, not the HTTP cache');
+    await page.waitForFunction(() => typeof attendanceRepository !== 'undefined' && localDbReady);
+    await page.click('#nav-more');
+    assert.equal(await page.isVisible('#more-view'), true);
+    assert.equal(await page.locator('[data-settings-category]').count(), 7);
+    await page.click('[data-settings-category="backups"]');
+    await page.waitForSelector('#settings-detail:not([hidden]) [data-settings-panel="backups"]:not([hidden])');
+    assert.equal(await page.isVisible('#btn-download-backup'), true, 'real backup controls render offline');
+    assert.match(await page.locator('#btn-download-backup').innerText(), /Respaldo completo/);
+    await page.click('#settings-back');
+    assert.equal(await page.isVisible('#settings-detail'), false);
+    assert.equal(await page.isVisible('[data-settings-category="backups"]'), true);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.settingsCategory), 'backups');
+    assert.deepEqual(errors, []);
+    if (evidence) await page.screenshot({ path: evidence + '/settings-offline-home.png' });
+  } finally { await context.close(); }
+});
+
 test('real settings: seven groups, equal update geometry, visible real version, five themes and narrow/fullscreen layouts', async () => {
   for (const width of [320, 390, 736, 1200]) for (const theme of ['dark', 'light', 'contrast', 'ocean', 'sol']) {
     const { context, page, errors } = await device(width, theme);
