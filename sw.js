@@ -24,6 +24,7 @@ const PRECACHE_ASSETS = [
   './employee-report.css',
   './draft-import.js',
   './attendance-report.js',
+  './attendance-report-csv.js',
   './mini-data.js',
   './attendance-repository.js',
   './attendance-coordinator.js',
