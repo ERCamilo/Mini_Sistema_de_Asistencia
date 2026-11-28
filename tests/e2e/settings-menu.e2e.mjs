@@ -165,11 +165,42 @@ test('connections shortcut and group open the real existing shell; update still 
   } finally { await context.close(); }
 });
 
+test('repair feedback remains visible from Help when repair is blocked or fails', async () => {
+  const { context, page, errors } = await device();
+  try {
+    await page.click('[data-settings-category="help"]');
+    const repair = page.getByRole('button', { name: 'Reparar interfaz', exact: true });
+    await repair.evaluate(button => {
+      const edit = document.createElement('input');
+      button.before(edit);
+      edit.focus();
+      try { button.click(); } finally { edit.remove(); }
+    });
+    assert.equal(await page.isVisible('#interface-repair-modal.active'), false);
+    const inline = page.locator('#app-update-status');
+    assert.match(await inline.textContent(), /Guarda o cierra los cambios pendientes/);
+    assert.equal(await inline.isVisible(), true);
+    assert.equal(await inline.getAttribute('role'), 'status');
+
+    await page.route('**/app-release.json?**', route => route.fulfill({ status: 503 }));
+    await repair.click();
+    await page.click('#interface-repair-modal [data-repair-apply]');
+    const dialogStatus = page.locator('#interface-repair-modal.active [data-release-status]');
+    await page.waitForFunction(() => /No se pudo/.test(document.querySelector('#interface-repair-modal.active [data-release-status]')?.textContent));
+    assert.equal(await dialogStatus.isVisible(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.isVisible('#settings-detail'), true);
+    assert.match(await inline.textContent(), /No se pudo/);
+    assert.equal(await inline.isVisible(), true);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test('Más still opens Comida when it is off the bar and preserves the chosen slot', async () => {
   const { context, page, errors } = await device();
   try {
     await page.click('#more-section-requests-toggle + .toggle-slider');
-    assert.equal(await page.isVisible('#nav-requests'), true);
+    await page.locator('#nav-requests').waitFor({ state: 'visible', timeout: 5000 });
     assert.equal(await page.isVisible('#nav-comida'), false);
     const before = await page.evaluate(() => localStorage.getItem('miniComidaV1'));
     await page.getByRole('button', { name: /Comida Toca para abrir/ }).click();
@@ -177,8 +208,8 @@ test('Más still opens Comida when it is off the bar and preserves the chosen sl
     assert.equal(await page.evaluate(() => localStorage.getItem('miniComidaV1')), before);
     await page.click('#nav-more');
     await page.click('#more-section-comida-toggle + .toggle-slider');
+    await page.locator('#nav-comida').waitFor({ state: 'visible', timeout: 5000 });
     assert.equal(await page.isVisible('#nav-requests'), false);
-    assert.equal(await page.isVisible('#nav-comida'), true);
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.isVisible('#nav-comida'), true);
     assert.equal(await page.isVisible('#nav-requests'), false);
