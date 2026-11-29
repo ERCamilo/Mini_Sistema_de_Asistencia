@@ -643,6 +643,11 @@
             transition: border-color 0.2s;
         }
 
+        #reports-view input[aria-haspopup="dialog"]:focus-visible {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+
         .search-input:focus {
             outline: none;
             border-color: var(--accent-color);
@@ -3443,12 +3448,12 @@
         <div class="dashboard-panel">
             <div class="modal-subtitle" id="report-msg" style="text-align:center;margin-bottom:18px;">Elegí el rango de fechas</div>
             <div style="margin-bottom:12px;">
-                <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Desde</label>
-                <input type="text" id="report-from" class="search-input" readonly onclick="openReportDatePicker('report-from')" placeholder="Elegir fecha" style="cursor:pointer;">
+                <label for="report-from" style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Desde</label>
+                <input type="text" id="report-from" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-from')" placeholder="dd-mm-aaaa" style="cursor:pointer;min-height:44px;">
             </div>
             <div style="margin-bottom:12px;">
-                <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Hasta</label>
-                <input type="text" id="report-to" class="search-input" readonly onclick="openReportDatePicker('report-to')" placeholder="Elegir fecha" style="cursor:pointer;">
+                <label for="report-to" style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Hasta</label>
+                <input type="text" id="report-to" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-to')" placeholder="dd-mm-aaaa" style="cursor:pointer;min-height:44px;">
             </div>
             <div style="margin-bottom:18px;">
                 <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Horas de un día completo</label>
@@ -6091,19 +6096,29 @@
             return window.XLSX;
         }
 
+        function setReportDate(fieldId, value) {
+            const iso = AttendanceReport.parseReportDate(value);
+            document.getElementById(fieldId).value = AttendanceReport.formatReportDate(iso);
+            return iso;
+        }
+
+        function readReportDate(fieldId) {
+            return setReportDate(fieldId, document.getElementById(fieldId).value);
+        }
+
         function enterReportsView() {
             const today = new Date();
             const first = new Date(today.getFullYear(), today.getMonth(), 1);
             const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            document.getElementById('report-from').value = fmt(first);
-            document.getElementById('report-to').value = fmt(today);
+            setReportDate('report-from', fmt(first));
+            setReportDate('report-to', fmt(today));
             document.getElementById('report-expected').value = localStorage.getItem('expectedHoursPerDay') || '8';
             document.getElementById('report-msg').textContent = 'Elegí el rango de fechas';
         }
 
         function readReportParams() {
-            const from = document.getElementById('report-from').value;
-            const to = document.getElementById('report-to').value;
+            const from = readReportDate('report-from');
+            const to = readReportDate('report-to');
             const expected = parseFloat(document.getElementById('report-expected').value) || 8;
             if (!from || !to) return { error: 'Elegí ambas fechas' };
             if (from > to) return { error: '"Desde" es posterior a "Hasta"' };
@@ -6418,9 +6433,8 @@
 
         // Campos "Desde"/"Hasta" del reporte
         function openReportDatePicker(fieldId) {
-            const input = document.getElementById(fieldId);
-            openDatePicker(input.value, (d) => {
-                input.value = d;
+            openDatePicker(readReportDate(fieldId), (d) => {
+                setReportDate(fieldId, d);
                 document.getElementById('report-msg').textContent = 'Elegí el rango de fechas';
             });
         }
@@ -6489,6 +6503,16 @@
             document.getElementById('ocr-photo-input').onchange = handleOcrPhoto;
             document.getElementById('cam-input').onchange = onFabPhotoChosen;
             document.getElementById('gal-input').onchange = onFabPhotoChosen;
+            ['report-from', 'report-to'].forEach(fieldId => {
+                const input = document.getElementById(fieldId);
+                input.onchange = () => setReportDate(fieldId, input.value);
+                input.onkeydown = (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openReportDatePicker(fieldId);
+                    }
+                };
+            });
             document.getElementById('btn-report-excel').onclick = generateExcelReport;
             document.getElementById('btn-report-pdf').onclick = generatePdfReport;
             document.addEventListener('keydown', handleModalKeyboard);

@@ -165,6 +165,17 @@ interface ReportPreviewSnapshot extends AttendanceReportResult {
     return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && toKey(parseDate(value)) === value;
   }
 
+  function formatReportDate(iso: unknown): string {
+    return typeof iso === 'string' && isPreviewDate(iso) ? iso.split('-').reverse().join('-') : '';
+  }
+
+  function parseReportDate(value: unknown): string {
+    if (typeof value !== 'string') return '';
+    // Accept canonical values from existing programmatic callers, never ambiguous dates.
+    const iso = /^\d{2}-\d{2}-\d{4}$/.test(value) ? value.split('-').reverse().join('-') : value;
+    return isPreviewDate(iso) ? iso : '';
+  }
+
   function buildPreviewSnapshot(input: ReportPreviewInput): ReportPreviewSnapshot {
     if (!isPreviewDate(input.from) || !isPreviewDate(input.to) || input.to < input.from) {
       throw new RangeError('The report period must contain valid, ordered ISO calendar dates.');
@@ -203,5 +214,5 @@ interface ReportPreviewSnapshot extends AttendanceReportResult {
     };
   }
 
-  return { buildAttendanceReport, listDays, rangeDays, buildPreviewSnapshot };
+  return { buildAttendanceReport, listDays, rangeDays, buildPreviewSnapshot, formatReportDate, parseReportDate };
 });

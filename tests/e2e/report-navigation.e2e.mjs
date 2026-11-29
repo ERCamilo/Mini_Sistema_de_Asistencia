@@ -11,8 +11,12 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function device({ omitNavigationAsset = false } = {}) {
+async function device({ omitNavigationAsset = false, localOnly = false } = {}) {
   const context = await browser.newContext({ viewport: PHONE, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  if (localOnly) await context.route('**/*', route => {
+    if (new URL(route.request().url()).origin === new URL(base).origin) return route.continue();
+    return route.abort();
+  });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
   if (omitNavigationAsset) await page.route('**/report-navigation.js', route => route.abort());
@@ -173,6 +177,96 @@ test('Comida keeps its contextual add/close behavior after returning from report
     await page.click('#nav-add');
     await page.waitForSelector('#comida-sheet.active', { state: 'hidden' });
     assert.equal(await page.isVisible('#comida-view'), true);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('report dates stay dd-mm-aaaa through calendar selection and real local PDF/Excel generation', async () => {
+  const { context, page, errors } = await device({ localOnly: true });
+  try {
+    const attendanceDay = await page.evaluate(() => selectedDate);
+    await page.click('#nav-more');
+    await page.click('#settings-reports');
+    for (const id of ['report-from', 'report-to']) {
+      assert.match(await page.inputValue('#' + id), /^\d{2}-\d{2}-\d{4}$/);
+      assert.equal(await page.locator('label[for="' + id + '"]').count(), 1);
+      assert.equal(await page.getAttribute('#' + id, 'aria-controls'), 'modal-date-jump');
+      const box = await page.locator('#' + id).boundingBox();
+      assert.ok(box.height >= 44);
+    }
+    await page.evaluate(() => {
+      setReportDate('report-from', '2026-01-30');
+      const to = document.getElementById('report-to');
+      to.value = '2026-02-02'; // Existing callers may fill ISO before dispatching change.
+      to.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await page.inputValue('#report-from'), '30-01-2026');
+    assert.equal(await page.inputValue('#report-to'), '02-02-2026');
+    await page.focus('#report-from');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#modal-date-jump.active');
+    assert.equal(await page.textContent('#datejump-month-year'), 'Enero 2026');
+    assert.equal(await page.textContent('#datejump-grid .dj-selected'), '30');
+    await page.click('#datejump-grid button[aria-label="31"]');
+    assert.equal(await page.inputValue('#report-from'), '31-01-2026');
+    await page.focus('#report-to');
+    await page.keyboard.press('Space');
+    await page.waitForSelector('#modal-date-jump.active');
+    assert.equal(await page.textContent('#datejump-month-year'), 'Febrero 2026');
+    assert.equal(await page.textContent('#datejump-grid .dj-selected'), '2');
+    await page.click('#datejump-grid button[aria-label="2"]');
+    await page.click('#report-from');
+    assert.equal(await page.textContent('#datejump-grid .dj-selected'), '31');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      document.getElementById('report-from').value = '2026-01-31'; // Legacy ISO assignment without an event.
+      attendanceData = {
+        '2026-01-30': { 'report-user': { status: 'present', hours: 99 } },
+        '2026-01-31': { 'report-user': { status: 'present', hours: 8 } },
+        '2026-02-02': { 'report-user': { status: 'present', hours: 4 } },
+        '2026-02-03': { 'report-user': { status: 'present', hours: 99 } }
+      };
+      window.__generated = [];
+      window.__periods = [];
+      const build = AttendanceReport.buildAttendanceReport;
+      AttendanceReport.buildAttendanceReport = (...args) => {
+        const report = build(...args);
+        __periods.push({ from: report.from, to: report.to, days: report.days.length, hours: report.rows[0].totalHours });
+        return report;
+      };
+      shareOrDownload = async (blob, filename) => {
+        __generated.push({ blob, filename });
+        return 'downloaded';
+      };
+    });
+    for (const format of ['pdf', 'excel']) {
+      await page.click('#btn-report-' + format);
+      await page.waitForFunction(count => __generated.length === count, format === 'pdf' ? 1 : 2);
+    }
+    const result = await page.evaluate(async () => {
+      const pdf = new TextDecoder().decode(await __generated[0].blob.arrayBuffer());
+      const excel = await __generated[1].blob.arrayBuffer();
+      const wb = XLSX.read(excel, { type: 'array' });
+      return { periods: __periods, filenames: __generated.map(item => item.filename),
+        pdfHeader: pdf.slice(0, 5), pdfPeriod: pdf.includes('2026-01-31  a  2026-02-02'),
+        excelHeader: Array.from(new Uint8Array(excel).slice(0, 2)),
+        dates: XLSX.utils.sheet_to_json(wb.Sheets['Detalle Horas'], { header: 1 })[1],
+        summary: XLSX.utils.sheet_to_json(wb.Sheets.Resumen, { header: 1 })[1] };
+    });
+    assert.deepEqual(result.periods, Array(2).fill({ from: '2026-01-31', to: '2026-02-02', days: 3, hours: 12 }));
+    assert.deepEqual(result.filenames, ['asistencia_2026-01-31_a_2026-02-02.pdf', 'asistencia_2026-01-31_a_2026-02-02.xlsx']);
+    assert.equal(result.pdfHeader, '%PDF-');
+    assert.equal(result.pdfPeriod, true);
+    assert.deepEqual(result.excelHeader, [80, 75]);
+    assert.deepEqual(result.dates, ['Empleado', '31/1', '1/2', '2/2', 'Total']);
+    assert.equal(result.summary[4], 12);
+    assert.equal(await page.inputValue('#report-from'), '31-01-2026');
+    assert.equal(await page.evaluate(() => selectedDate), attendanceDay, 'report calendars do not change the attendance day');
+    // A malformed programmatic value cannot reuse the preceding valid period.
+    await page.evaluate(() => { document.getElementById('report-from').value = '31-02-2026'; });
+    await page.click('#btn-report-pdf');
+    assert.equal(await page.textContent('#report-msg'), 'Elegí ambas fechas');
+    assert.equal(await page.evaluate(() => __generated.length), 2);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

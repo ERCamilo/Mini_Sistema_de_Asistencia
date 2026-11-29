@@ -97,3 +97,23 @@ test('calendar helpers retain every requested date across timezone and year boun
     assert.deepEqual(JSON.parse(output), [4, 31, 31, ['2011-12-29', '2011-12-30', '2011-12-31'], ['0099-12-31', '0100-01-01']], TZ);
   }
 });
+
+
+test('report date fields format canonical dates and accept validated display or legacy ISO values', () => {
+  for (const iso of ['2026-01-31', '2024-02-29', '2000-02-29', '0099-12-31', '0000-02-29']) {
+    const display = iso.split('-').reverse().join('-');
+    assert.equal(AttendanceReport.formatReportDate(iso), display);
+    assert.equal(AttendanceReport.parseReportDate(display), iso);
+    assert.equal(AttendanceReport.parseReportDate(iso), iso);
+  }
+});
+
+test('report date fields reject rollovers, ambiguous shapes and non-date values', () => {
+  for (const value of ['', '2026-02-29', '29-02-2026', '1900-02-29', '31-04-2026',
+    '2026-00-01', '01-13-2026', '2026-01-00', '2026-1-02', '1-02-2026',
+    '01/02/2026', ' 2026-01-02', '2026-01-02T00:00:00Z', null, undefined, 20260102]) {
+    assert.equal(AttendanceReport.parseReportDate(value), '', String(value));
+    assert.equal(AttendanceReport.formatReportDate(value), '', String(value));
+  }
+  assert.equal(AttendanceReport.formatReportDate('31-01-2026'), '', 'formatting requires canonical ISO');
+});
