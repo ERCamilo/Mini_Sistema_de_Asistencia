@@ -2,18 +2,20 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
-test('only preview assets are added; existing PDF/Excel actions capture the current selection before awaits', () => {
+test('format actions register local assets and the unchanged controller instead of auto-export handlers', () => {
   const sw = fs.readFileSync(require.resolve('../sw.js'), 'utf8');
-  for (const asset of ['attendance-report-ui.js', 'attendance-report.css']) {
-    assert.ok(html.includes('./' + asset)); assert.ok(sw.includes("'./" + asset + "'"));
+  for (const asset of ['attendance-report-ui.js', 'attendance-report.css', 'attendance-report-files.js', 'attendance-report-csv.js', 'vendor/whatsapp-official-logo.png']) {
+    assert.ok(html.includes('./' + asset), asset); assert.ok(sw.includes("'./" + asset + "'"), asset);
   }
-  for (const format of ['Pdf', 'Excel']) {
-    const action = html.slice(html.indexOf('async function generate' + format + 'Report()'));
-    assert.ok(action.indexOf('const p = readReportParams()') < action.indexOf('await '));
-    assert.match(action, /const report = p.report;/);
+  assert.match(html, /window\.AttendanceReportFiles\?\.mount\?\.\(/);
+  assert.match(html, /if \(id === 'modal-report-whatsapp'\) reportFileHandoff\?\.close\(\)/);
+  assert.doesNotMatch(html, /onclick = generate(?:Pdf|Excel)Report/);
+  for (const format of ['pdf', 'excel', 'csv']) {
+    assert.match(html, new RegExp('id="btn-report-' + format + '"[^>]*><svg class="report-file-icon"'));
   }
-  for (const format of ['pdf', 'excel']) assert.match(html, new RegExp("getElementById\\('btn-report-" + format + "'\\)\\.onclick = generate"));
-  assert.doesNotMatch(html, /id="btn-report-csv"|id="modal-report-whatsapp"|report-file-icon|AttendanceReportFiles/);
+  for (const action of ['download', 'share', 'whatsapp', 'close']) assert.ok(html.includes('id="report-file-' + action + '"'));
+  assert.match(html, /AttendanceReportFiles.buildPdfFile/);
+  assert.match(html, /AttendanceReportFiles.buildExcelFile/);
 });
 
 test('simplified report menu keeps secondary controls below the table in one disclosure', () => {
@@ -25,7 +27,7 @@ test('simplified report menu keeps secondary controls below the table in one dis
   assert.equal((report.match(/<details\b/g) || []).length, 2, 'preview and options are independent native disclosures');
   assert.match(report, /<details id="report-preview"[^>]*>\s*<summary>Vista previa<\/summary>/);
   assert.ok(report.indexOf('id="report-preview"') < report.indexOf('class="report-view-modes"'));
-  assert.equal((report.match(/id="btn-report-(?:pdf|excel|csv)"/g) || []).length, 2);
+  assert.equal((report.match(/id="btn-report-(?:pdf|excel|csv)"/g) || []).length, 3);
   assert.doesNotMatch(report, /btn-report-download|report-download-choices|btn-report-share-excel|btn-report-whatsapp/);
   const options = report.slice(report.indexOf('<details id="report-options"'), report.indexOf('</details>', report.indexOf('<details id="report-options"')));
   for (const id of ['report-person-summary', 'report-people-list', 'report-name-mode', 'report-density']) assert.ok(options.includes(`id="${id}"`));

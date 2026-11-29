@@ -117,3 +117,61 @@ test('replacement cancels late share outcomes and sharing/preparing ignore dupli
   const preparing = pending.prepare(snapshot, 'pdf'); await pending.share(host); assert.equal(calls, 1);
   pending.close(); finish(file()); await preparing; assert.equal(pending.getState().status, 'closed');
 });
+
+
+test('late share rejections do not replace a newer preparation error', async () => {
+  for (const name of ['AbortError', 'NotAllowedError']) {
+    let rejectShare;
+    const handoff = Files.createHandoff(async (_source, format) => {
+      if (format === 'csv') throw new Error('Synthetic preparation failure');
+      return file();
+    });
+    await handoff.prepare(snapshot, 'pdf');
+    const sharing = handoff.share({
+      canShare: () => true, share: () => new Promise((_resolve, reject) => { rejectShare = reject; })
+    }, 'whatsapp');
+    await handoff.prepare({ ...snapshot, to: '2026-10-09' }, 'csv');
+    const replacement = handoff.getState();
+    rejectShare(new DOMException('Synthetic late response', name));
+    await sharing;
+    assert.equal(handoff.getState(), replacement);
+    assert.equal(replacement.status, 'error');
+    assert.equal(replacement.format, 'csv');
+    assert.equal(replacement.file, null);
+    assert.equal(replacement.snapshot.to, '2026-10-09');
+  }
+});
+
+test('typed builders preserve real PDF, XLSX and CSV bytes for the selected canonical period', async () => {
+  const Model = require('../attendance-report.js');
+  const Csv = require('../attendance-report-csv.js');
+  const source = Model.buildPreviewSnapshot({ users: [
+    { id: 'a', number: '001', name: 'Ana José', position: 'Oficial' },
+    { id: 'b', number: '002', name: 'Excluded' }
+  ], attendance: { '2026-01-31': { a: { status: 'present', hours: 0 } }, '2026-02-02': { a: { status: 'present', hours: 4 } } },
+    from: '2026-01-31', to: '2026-02-02', expectedHours: 8, selectedEmployeeIds: ['a'], workContext: null });
+  const before = JSON.stringify(source);
+  const vm = require('node:vm'), fs = require('node:fs');
+  const context = vm.createContext({ console });
+  vm.runInContext(fs.readFileSync(require.resolve('../vendor/xlsx-js-style.min.js'), 'utf8'), context);
+  const XLSX = context.XLSX;
+  const excel = Files.buildExcelFile(source, XLSX);
+  assert.ok(excel instanceof File);
+  assert.equal(excel.type, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const bytes = await excel.arrayBuffer();
+  assert.deepEqual([...new Uint8Array(bytes).slice(0, 2)], [80, 75]);
+  const workbook = XLSX.read(new Uint8Array(bytes), { type: 'array' });
+  const rows = XLSX.utils.sheet_to_json(workbook.Sheets.Resumen, { header: 1 });
+  assert.equal(rows.length, 2); assert.equal(rows[1][1], 'Ana José'); assert.equal(rows[1][4], 4);
+  assert.deepEqual(Array.from(XLSX.utils.sheet_to_json(workbook.Sheets['Detalle Horas'], { header: 1 })[1]), ['Empleado', '31/1', '1/2', '2/2', 'Total']);
+  const JsPDF = require('../vendor/jspdf.umd.min.js').jsPDF;
+  require('../vendor/jspdf.plugin.autotable.min.js').applyPlugin(JsPDF);
+  const pdf = Files.buildPdfFile(source, JsPDF), text = await pdf.text();
+  assert.equal(pdf.type, 'application/pdf'); assert.ok(text.startsWith('%PDF-'));
+  assert.match(text, /2026-01-31  a  2026-02-02/); assert.match(text, /Ana Jose/); assert.doesNotMatch(text, /Excluded/);
+  const csv = Files.fileFromBlob(new Blob([Csv.buildCsv(source)]), source, 'csv');
+  assert.equal(csv.type, 'text/csv'); assert.deepEqual([...new Uint8Array(await csv.arrayBuffer()).slice(0, 3)], [239, 187, 191]);
+  assert.match(await csv.text(), /Ana José/); assert.doesNotMatch(await csv.text(), /Excluded/);
+  for (const file of [excel, pdf, csv]) assert.match(file.name, /^asistencia_2026-01-31_a_2026-02-02\./);
+  assert.equal(JSON.stringify(source), before);
+});

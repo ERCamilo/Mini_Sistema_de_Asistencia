@@ -214,7 +214,7 @@ test('live data, stale selection, changed/missing context, empty/invalid period 
     await page.evaluate(() => { window.__getContext = workContextManager.getActive; workContextManager.getActive = () => { throw new Error('Synthetic read failure'); }; reportPreview.refresh(); });
     assert.equal(await page.evaluate(() => reportPreview.getSnapshot()), null, 'reader failures clear export authority');
     await page.selectOption('#report-name-mode', 'initials');
-    for (const format of ['pdf', 'excel']) assert.equal(await page.isDisabled('#btn-report-' + format), true, 'presentation changes cannot re-enable a failed data read');
+    for (const format of ['pdf', 'excel', 'csv']) assert.equal(await page.isDisabled('#btn-report-' + format), true, 'presentation changes cannot re-enable a failed data read');
     assert.equal(await page.isDisabled('#report-select-all'), true);
     assert.equal(await page.textContent('#report-people-list'), '', 'failed reads do not leave stale people controls');
     await page.evaluate(() => { workContextManager.getActive = __getContext; reportPreview.refresh(); });
@@ -228,7 +228,7 @@ test('report controls start compact with canonical dates and the existing PDF an
     assert.equal(await page.locator('#report-preview').evaluate(node => node.tagName), 'DETAILS');
     assert.equal(await page.locator('#report-preview').evaluate(node => node.open), false);
     assert.equal(await page.isVisible('[data-report-mode="week"]'), false);
-    for (const format of ['pdf', 'excel']) assert.equal(await page.isVisible('#btn-report-' + format), true);
+    for (const format of ['pdf', 'excel', 'csv']) assert.equal(await page.isVisible('#btn-report-' + format), true);
     const dates = await page.evaluate(() => ({ from: document.getElementById('report-from').value, to: document.getElementById('report-to').value, today: LocalDate.toLocalDateKey() }));
     assert.equal(dates.to, dates.today.split('-').reverse().join('-'));
     assert.equal(dates.from, '01-' + dates.today.slice(5, 7) + '-' + dates.today.slice(0, 4));
@@ -254,11 +254,11 @@ test('report controls start compact with canonical dates and the existing PDF an
     assert.equal(await page.isDisabled('#report-scroll-right'), false, 'expansion recalculates overflow');
     await page.click('#report-preview > summary');
     await openOptions(page); await page.click('#report-select-none');
-    for (const id of ['pdf', 'excel']) assert.equal(await page.isDisabled('#btn-report-' + id), true);
+    for (const id of ['pdf', 'excel', 'csv']) assert.equal(await page.isDisabled('#btn-report-' + id), true);
     await page.click('#report-select-all');
     await page.evaluate(() => { const input = document.getElementById('report-to'); input.value = '29-02-2026'; input.dispatchEvent(new Event('change')); });
     assert.equal(await page.evaluate(() => reportPreview.getSnapshot()), null);
-    for (const format of ['pdf', 'excel']) assert.equal(await page.isDisabled('#btn-report-' + format), true);
+    for (const format of ['pdf', 'excel', 'csv']) assert.equal(await page.isDisabled('#btn-report-' + format), true);
     await page.evaluate(() => { const input = document.getElementById('report-to'); input.value = '30-09-2026'; input.dispatchEvent(new Event('change')); });
     assert.equal(await page.evaluate(() => reportPreview.getSnapshot()), null, 'reversed valid dates block exports');
     await period(page);
@@ -301,10 +301,13 @@ test('empty day hours preserve the eight-hour default for real report downloads'
     assert.equal(await page.evaluate(() => reportPreview.getSnapshot()?.expectedHours), 8);
     await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }));
     for (const [format, signature] of [['pdf', '%PDF-'], ['excel', 'PK']]) {
-      const downloaded = page.waitForEvent('download');
       await page.click('#btn-report-' + format);
+      await page.waitForFunction(() => !document.getElementById('report-file-download').disabled);
+      const downloaded = page.waitForEvent('download');
+      await page.click('#report-file-download');
       const content = await downloadBytes(await downloaded);
       assert.equal(content.subarray(0, signature.length).toString(), signature);
+      await page.click('#report-file-close');
     }
     await page.locator('#report-expected').fill('0');
     assert.equal(await page.evaluate(() => reportPreview.getSnapshot()), null);
@@ -337,6 +340,8 @@ test('existing PDF and Excel downloads capture the displayed scope before loadin
         attendanceRepository.setRecord('a', '2026-10-01', 'present', 80);
       });
       release();
+      await page.waitForFunction(() => !document.getElementById('report-file-download').disabled);
+      await page.click('#report-file-download');
       const download = await downloaded, content = await downloadBytes(download);
       assert.equal(download.suggestedFilename(), 'asistencia_2026-10-01_a_2026-10-08.' + (kind === 'excel' ? 'xlsx' : 'pdf'));
       if (evidence) await download.saveAs(evidence + '/' + download.suggestedFilename());
@@ -353,13 +358,13 @@ test('existing PDF and Excel downloads capture the displayed scope before loadin
         assert.match(pdf, /Ana Jose Rios/); assert.doesNotMatch(pdf, /Beto|Otro equipo/);
         assert.match(pdf, /2026-10-01  a  2026-10-08/); assert.match(pdf, /dia completo = 8h/);
       }
-      await page.waitForFunction(() => document.getElementById('report-msg').textContent === 'Descargado ✓');
+      assert.match(await page.textContent('#report-file-message'), /Archivo descargado/);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
 });
 
-test('existing file share and cancel behavior remains separate from preview controls', async () => {
+test('file share and cancel behavior remains separate from preview controls', async () => {
   const { page, context, errors } = await device();
   try {
     await period(page);
@@ -369,15 +374,18 @@ test('existing file share and cancel behavior remains separate from preview cont
       Object.defineProperty(navigator, 'share', { configurable: true, value: ({ files }) => { __shared.push(files[0]); return Promise.resolve(); } });
     });
     await page.click('#btn-report-pdf');
-    await page.waitForFunction(() => document.getElementById('report-msg').textContent === 'Compartido ✓');
+    await page.waitForFunction(() => !document.getElementById('report-file-share').disabled);
+    assert.equal(await page.evaluate(() => __shared.length), 0);
+    await page.click('#report-file-share');
+    await page.waitForFunction(() => document.getElementById('report-file-message').textContent.includes('Selector cerrado'));
     assert.deepEqual(await page.evaluate(async () => ({ count: __shared.length, name: __shared[0].name, header: (await __shared[0].text()).slice(0, 5) })),
       { count: 1, name: 'asistencia_2026-10-01_a_2026-10-08.pdf', header: '%PDF-' });
     await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: () => Promise.reject(new DOMException('Cancelled', 'AbortError')) }));
     const downloads = []; page.on('download', download => downloads.push(download));
-    await page.click('#btn-report-excel');
-    await page.waitForFunction(() => document.getElementById('report-msg').textContent === 'Cancelado');
+    await page.click('#report-file-share');
+    await page.waitForFunction(() => document.getElementById('report-file-message').textContent.startsWith('Cancelado'));
     assert.equal(downloads.length, 0, 'a cancelled share never triggers an unexpected download');
-    assert.equal(await page.locator('#btn-report-csv, #modal-report-whatsapp').count(), 0);
+    assert.equal(await page.locator('#btn-report-csv, #modal-report-whatsapp').count(), 2);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -420,7 +428,7 @@ test('incompatible cached model keeps dates unavailable and delegates repair to 
         assert.equal(await page.evaluate(() => reportPreview.getSnapshot()), null);
         assert.match(await page.textContent('#report-msg'), /no son compatibles/);
         assert.doesNotMatch(await page.textContent('#report-msg'), /fechas/);
-        for (const id of ['pdf', 'excel']) assert.equal(await page.isEnabled('#btn-report-' + id), false);
+        for (const id of ['pdf', 'excel', 'csv']) assert.equal(await page.isEnabled('#btn-report-' + id), false);
         for (const id of ['report-from', 'report-to']) {
           assert.equal(await page.isVisible('#' + id), true);
           // Raw pointer input does not let Playwright's disabled-control checks hide a regression.

@@ -36,3 +36,7 @@ SOFTWARE.
 ## Firebase JavaScript SDK 12.19.0 (Auth y App compat)
 
 Archivos vendor/firebase-app-compat.js y vendor/firebase-auth-compat.js copiados sin modificar del paquete oficial firebase@12.19.0. Licencia Apache-2.0 en vendor/FIREBASE_LICENSE. Fuente https://github.com/firebase/firebase-js-sdk . SDK local; Google OAuth requiere conexión al proveedor al iniciar sesión.
+
+## WhatsApp brand asset
+
+`vendor/whatsapp-official-logo.png` is the unchanged local PNG prepared from the official WhatsApp brand resource at [Meta's WhatsApp brand page](https://www.meta.com/en-gb/brand/resources/whatsapp/whatsapp-brand/). Source, transformation, retrieval evidence and checksums are retained in `vendor/whatsapp-official-logo.provenance.json`. WhatsApp and its logo are trademarks of their respective owners. This attribution records provenance, not an additional license grant or endorsement. The asset labels the explicit user-controlled file handoff; it does not imply an integrated WhatsApp sender.

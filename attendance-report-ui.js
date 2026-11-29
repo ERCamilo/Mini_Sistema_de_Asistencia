@@ -261,12 +261,15 @@
         function render() {
             var _a;
             const snapshot = readFailed ? null : session.getSnapshot();
-            field('report-repair').hidden = readFailed || !session.needsRepair();
+            const exportsAvailable = options.exportsAvailable !== false;
+            field('report-repair').hidden = exportsAvailable && (readFailed || !session.needsRepair());
             for (const id of ['report-from', 'report-to'])
                 field(id).disabled = session.needsRepair();
-            field('report-msg').textContent = readFailed ? 'No se pudo leer el reporte. Reintenta desde Reportes.' : session.getError();
-            field('btn-report-pdf').disabled = !snapshot;
-            field('btn-report-excel').disabled = !snapshot;
+            field('report-msg').textContent = !exportsAvailable ? 'No se pudo cargar la exportación. Renueva la aplicación.'
+                : readFailed ? 'No se pudo leer el reporte. Reintenta desde Reportes.' : session.getError();
+            for (const id of ['btn-report-pdf', 'btn-report-excel', 'btn-report-csv']) {
+                field(id).disabled = !snapshot || !exportsAvailable;
+            }
             const review = field('report-review');
             review.hidden = readFailed || !session.needsReview();
             field('report-select-all').disabled = readFailed;

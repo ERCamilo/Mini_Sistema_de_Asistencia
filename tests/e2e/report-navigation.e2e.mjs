@@ -234,13 +234,17 @@ test('report dates stay dd-mm-aaaa through calendar selection and real local PDF
         __periods.push({ from: report.from, to: report.to, days: report.days.length, hours: report.rows[0].totalHours });
         return report;
       };
-      shareOrDownload = async (blob, filename) => {
-        __generated.push({ blob, filename });
-        return 'downloaded';
-      };
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = blob => { __generated.push({ blob, filename: blob.name }); return create(blob); };
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false });
     });
     for (const format of ['pdf', 'excel']) {
       await page.click('#btn-report-' + format);
+      await page.waitForFunction(() => !document.getElementById('report-file-download').disabled);
+      const downloaded = page.waitForEvent('download');
+      await page.click('#report-file-download');
+      await downloaded;
+      await page.click('#report-file-close');
       await page.waitForFunction(count => __generated.length === count, format === 'pdf' ? 1 : 2);
     }
     const result = await page.evaluate(async () => {

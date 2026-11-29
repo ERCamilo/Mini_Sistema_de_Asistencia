@@ -3479,8 +3479,24 @@
             </div>
                 <div class="report-legend"><span>1 · Día completo</span><span>Menos de 1 · Jornada parcial</span><span>Más de 1 · Jornada extra</span><span>— · Sin registro</span></div>
             </details>
-            <button type="button" class="btn-full btn-primary" id="btn-report-pdf">Generar PDF</button>
-            <button type="button" class="btn-full btn-primary" id="btn-report-excel">Generar Excel</button>
+            <div class="report-actions" role="group" aria-label="Formato del reporte">
+                <button type="button" id="btn-report-pdf"><svg class="report-file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#cf252e" d="M6 1h8.5L21 7.5V20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z"/><path fill="#fa757b" d="M14.5 1 21 7.5h-6.5Z"/><path fill="none" stroke="#fff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="M6.5 17v-5h1.4a1.2 1.2 0 0 1 0 2.4H6.5m4.6 2.6v-5h.8a2.5 2.5 0 0 1 0 5h-.8Zm4.7 0v-5h2.5m-2.5 2.3h2"/></svg>PDF</button>
+                <button type="button" id="btn-report-excel"><svg class="report-file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="4" width="14" height="16" rx="2" fill="#21a35d"/><path d="M12 9.4h10m-10 5.2h10m-5 5.4V4" fill="none" stroke="#dcfce8" stroke-width="1.25"/><path fill="#137c44" d="M3 4.8 12 2.5a1.3 1.3 0 0 1 1.6 1.3v16.4a1.3 1.3 0 0 1-1.6 1.3l-9-2.3A1.3 1.3 0 0 1 2 18V6a1.3 1.3 0 0 1 1-1.2Z"/><path d="m5.5 8.8 5 6.4m0-6.4-5 6.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>Excel</button>
+                <button type="button" id="btn-report-csv"><svg class="report-file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#205bd0" d="M6 1h8.5L21 7.5V20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z"/><path fill="#79a9ff" d="M14.5 1 21 7.5h-6.5Z"/><path fill="none" stroke="#e7f1ff" stroke-width="1.15" stroke-linecap="round" d="M7 9.5h2m4 0h3M7 12h2m4 0h3m-4.8-2.3-.45.9m.45 1.6-.45.9"/><path fill="none" stroke="#fff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" d="M9.2 15.8a1.6 1.6 0 0 0-2.4 1.5v.8a1.6 1.6 0 0 0 2.4 1.5m4.2-3.8h-1.6a1 1 0 1 0 0 2h.7a1 1 0 1 1 0 2h-1.6m4-4 1.3 4 1.4-4"/></svg>CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal big" id="modal-report-whatsapp" role="dialog" aria-modal="true" aria-labelledby="report-file-title" aria-describedby="report-file-scope report-file-message">
+        <div class="modal-content report-file-panel">
+            <div class="modal-handle"></div>
+            <div class="modal-header"><div class="modal-title" id="report-file-title">Acciones del archivo</div></div>
+            <p id="report-file-scope"></p>
+            <p id="report-file-name"></p><p id="report-file-message" role="status" aria-live="polite"></p>
+            <button type="button" id="report-file-download" data-report-file-action class="btn-full btn-primary" disabled>Descargar</button>
+            <button type="button" id="report-file-share" data-report-file-action class="btn-full btn-secondary" disabled>Compartir</button>
+            <button type="button" id="report-file-whatsapp" data-report-file-action class="btn-full report-whatsapp" disabled><img src="./vendor/whatsapp-official-logo.png" alt="" width="24" height="24">Compartir por WhatsApp</button>
+            <button type="button" id="report-file-close" class="btn-full btn-secondary">Cerrar</button>
         </div>
     </div>
 
@@ -3807,6 +3823,7 @@
     <script src="./attendance-report.js"></script>
     <script src="./attendance-report-ui.js"></script>
     <script src="./attendance-report-csv.js"></script>
+    <script src="./attendance-report-files.js"></script>
     <script src="./local-db.js"></script>
     <script src="./mini-sa-envelope.js"></script>
     <script src="./roster-package.js"></script>
@@ -5569,7 +5586,7 @@
             'modal-quick-actions', 'modal-hours', 'theme-menu',
             'modal-request-create', 'modal-request-answering', 'modal-request-review',
             'modal-work-contexts', 'modal-archive-months', 'modal-sheet-import', 'modal-sheet-export', 'modal-storage-help', 'modal-tutorials',
-            'comida-sheet'
+            'comida-sheet', 'modal-report-whatsapp'
         ]);
         let activeBigModal = null;
 
@@ -5596,6 +5613,7 @@
 
         function closeModal(id) {
             const wasOpen = document.getElementById(id)?.classList.contains('active');
+            if (id === 'modal-report-whatsapp') reportFileHandoff?.close();
             window.MiniUpdates?.onModalClosed(id);
             if (id === 'firebase-link-modal' && document.getElementById('mini-p2p-transfer-modal')) { window.closeP2PTransferModal(); return; }
             if (id === 'firebase-link-modal' && window.miniFirebaseLinkView && !window.miniFirebaseLinkView.close()) return;
@@ -6135,6 +6153,7 @@
 
         reportPreview = window.AttendanceReportUI?.mount({
             root: document.getElementById('reports-view'), model: window.AttendanceReport,
+            exportsAvailable: typeof window.AttendanceReportFiles?.mount === 'function',
             getData: () => {
                 const activeId = workContextManager.getActiveId();
                 const context = workContextManager.getActive();
@@ -6143,11 +6162,26 @@
             }
         });
 
+        const reportFileHandoff = window.AttendanceReportFiles?.mount?.({
+            document,
+            getSnapshot: () => {
+                const params = readReportParams();
+                if (params.error) document.getElementById('report-msg').textContent = params.error;
+                return params.report || null;
+            },
+            generateFile: async (snapshot, format) => {
+                if (format === 'csv') return window.AttendanceReportFiles.fileFromBlob(new Blob([window.AttendanceReportCsv.buildCsv(snapshot)]), snapshot, 'csv');
+                if (format === 'pdf') return window.AttendanceReportFiles.buildPdfFile(snapshot, await loadJsPDF());
+                return window.AttendanceReportFiles.buildExcelFile(snapshot, await loadXLSX());
+            },
+            open: () => openModal('modal-report-whatsapp'), close: () => closeModal('modal-report-whatsapp')
+        });
+
         function enterReportsView() {
             if (!reportPreview) {
                 document.getElementById('report-msg').textContent = 'No se pudo cargar la vista previa. Renueva la aplicación.';
                 document.getElementById('report-repair').hidden = false;
-                for (const id of ['report-from', 'report-to', 'report-expected', 'btn-report-pdf', 'btn-report-excel']) {
+                for (const id of ['report-from', 'report-to', 'report-expected', 'btn-report-pdf', 'btn-report-excel', 'btn-report-csv']) {
                     document.getElementById(id).disabled = true;
                 }
                 return;
@@ -6173,167 +6207,10 @@
             return { from, to, expected: report.expectedHours, report };
         }
 
-        function reportSummarySheet(XLSX, report) {
-            const aoa = [['Número', 'Nombre', 'Posición', 'Días pres.', 'Horas totales', 'Horas extra', 'Ratio total']];
-            report.rows.forEach(r => aoa.push([
-                r.employee.number, r.employee.name, r.employee.position || '',
-                r.daysPresent, r.totalHours, r.overtimeHours, r.totalRatio
-            ]));
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!cols'] = [{ wch: 8 }, { wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 13 }, { wch: 11 }, { wch: 11 }];
-            const range = XLSX.utils.decode_range(ws['!ref']);
-            for (let C = 0; C <= range.e.c; C++) {
-                const addr = XLSX.utils.encode_cell({ r: 0, c: C });
-                if (ws[addr]) ws[addr].s = { font: { bold: true } };
-            }
-            return ws;
-        }
-
-        function reportDetailSheet(XLSX, days, rows, valueKey) {
-            const aoa = [];
-            aoa.push(['', ...days.map(d => d.weekdayLabel), '']);
-            aoa.push(['Empleado', ...days.map(d => d.dateLabel), 'Total']);
-            rows.forEach(r => {
-                const vals = r[valueKey].map(v => (v == null ? '' : v));
-                const total = valueKey === 'hours' ? r.totalHours : r.totalRatio;
-                aoa.push([r.employee.name, ...vals, total]);
-            });
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!cols'] = [{ wch: 18 }, ...days.map(() => ({ wch: 5 })), { wch: 8 }];
-            const range = XLSX.utils.decode_range(ws['!ref']);
-            for (let R = 0; R <= range.e.r; R++) {
-                for (let C = 0; C <= range.e.c; C++) {
-                    const addr = XLSX.utils.encode_cell({ r: R, c: C });
-                    const cell = ws[addr];
-                    if (!cell) continue;
-                    const dayIdx = C - 1;
-                    const isSun = dayIdx >= 0 && dayIdx < days.length && days[dayIdx].isSunday;
-                    const st = {};
-                    if (R < 2) { st.font = { bold: true }; st.alignment = { horizontal: 'center' }; }
-                    if (isSun) st.fill = { fgColor: { rgb: 'FFD9C9' } };
-                    if (st.font || st.fill) cell.s = st;
-                }
-            }
-            return ws;
-        }
-
-        async function shareOrDownload(blob, filename, mime) {
-            const file = new File([blob], filename, { type: mime });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                try { await navigator.share({ files: [file], title: filename }); return 'shared'; }
-                catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
-            }
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-            return 'downloaded';
-        }
-
-        async function generateExcelReport() {
-            const p = readReportParams();
-            const msg = document.getElementById('report-msg');
-            if (p.error) { msg.textContent = p.error; return; }
-            showOcrLoading('Generando Excel...');
-            try {
-                const XLSX = await loadXLSX();
-                const report = p.report;
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, reportSummarySheet(XLSX, report), 'Resumen');
-                XLSX.utils.book_append_sheet(wb, reportDetailSheet(XLSX, report.days, report.rows, 'hours'), 'Detalle Horas');
-                XLSX.utils.book_append_sheet(wb, reportDetailSheet(XLSX, report.days, report.rows, 'ratio'), 'Detalle Ratio');
-                const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-                const res = await shareOrDownload(blob, 'asistencia_' + p.from + '_a_' + p.to + '.xlsx', blob.type);
-                msg.textContent = res === 'shared' ? 'Compartido ✓' : res === 'cancelled' ? 'Cancelado' : 'Descargado ✓';
-            } catch (err) {
-                msg.textContent = 'Error: ' + err.message;
-            } finally {
-                hideOcrLoading();
-            }
-        }
-
         async function loadJsPDF() {
             if (!window.jspdf || !window.jspdf.jsPDF) await loadScript('./vendor/jspdf.umd.min.js');
             await loadScript('./vendor/jspdf.plugin.autotable.min.js');
             return window.jspdf.jsPDF;
-        }
-
-        function stripAccents(s) {
-            return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
-        }
-
-        async function generatePdfReport() {
-            const p = readReportParams();
-            const msg = document.getElementById('report-msg');
-            if (p.error) { msg.textContent = p.error; return; }
-            showOcrLoading('Generando PDF...');
-            try {
-                const JsPDF = await loadJsPDF();
-                const report = p.report;
-                const doc = new JsPDF({ orientation: 'landscape', format: 'a4' });
-                const sunFill = [255, 217, 201];
-
-                doc.setFontSize(14);
-                doc.text('Reporte de asistencia', 14, 14);
-                doc.setFontSize(10);
-                doc.text(p.from + '  a  ' + p.to + '   (dia completo = ' + p.expected + 'h)', 14, 20);
-
-                doc.autoTable({
-                    startY: 25,
-                    head: [['Numero', 'Nombre', 'Posicion', 'Dias', 'Horas', 'Extra', 'Ratio']],
-                    body: report.rows.map(r => [
-                        r.employee.number, stripAccents(r.employee.name), stripAccents(r.employee.position || ''),
-                        r.daysPresent, r.totalHours, r.overtimeHours, r.totalRatio
-                    ]),
-                    styles: { fontSize: 9 },
-                    headStyles: { fillColor: [60, 60, 60] }
-                });
-
-                // Detalle de horas, paginado por mes (max 31 columnas-dia por hoja)
-                const months = {};
-                report.days.forEach((d, i) => { const k = d.date.slice(0, 7); (months[k] = months[k] || []).push(i); });
-                Object.keys(months).forEach(monthKey => {
-                    const idxs = months[monthKey];
-                    const sundayCols = new Set();
-                    idxs.forEach((i, pos) => { if (report.days[i].isSunday) sundayCols.add(pos + 1); });
-                    doc.addPage();
-                    doc.setFontSize(12);
-                    doc.text('Detalle de horas - ' + monthKey, 14, 14);
-                    const head = [
-                        ['Empleado', ...idxs.map(i => stripAccents(report.days[i].weekdayLabel)), 'Total'],
-                        ['', ...idxs.map(i => report.days[i].dateLabel), '']
-                    ];
-                    const body = report.rows.map(r => {
-                        const vals = idxs.map(i => (r.hours[i] == null ? '' : r.hours[i]));
-                        const tot = idxs.reduce((s, i) => s + (r.hours[i] || 0), 0);
-                        return [stripAccents(r.employee.name), ...vals, Math.round(tot * 100) / 100];
-                    });
-                    doc.autoTable({
-                        startY: 19,
-                        head: head,
-                        body: body,
-                        styles: { fontSize: 7, cellPadding: 1, halign: 'center' },
-                        columnStyles: { 0: { halign: 'left', cellWidth: 26 } },
-                        headStyles: { fillColor: [60, 60, 60], fontSize: 7 },
-                        didParseCell: (data) => {
-                            if (sundayCols.has(data.column.index)) {
-                                data.cell.styles.fillColor = sunFill;
-                                if (data.section === 'head') data.cell.styles.textColor = [0, 0, 0];
-                            }
-                        }
-                    });
-                });
-
-                const blob = doc.output('blob');
-                const res = await shareOrDownload(blob, 'asistencia_' + p.from + '_a_' + p.to + '.pdf', 'application/pdf');
-                msg.textContent = res === 'shared' ? 'Compartido ✓' : res === 'cancelled' ? 'Cancelado' : 'Descargado ✓';
-            } catch (err) {
-                msg.textContent = 'Error: ' + err.message;
-            } finally {
-                hideOcrLoading();
-            }
         }
 
         function openAddUserModal() {
@@ -6559,8 +6436,6 @@
                     }
                 };
             });
-            document.getElementById('btn-report-excel').onclick = generateExcelReport;
-            document.getElementById('btn-report-pdf').onclick = generatePdfReport;
             document.addEventListener('keydown', handleModalKeyboard);
 
             document.getElementById('user-form').onsubmit = (e) => {

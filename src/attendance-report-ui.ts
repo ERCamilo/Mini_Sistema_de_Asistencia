@@ -10,7 +10,7 @@ interface ReportUIData {
 }
 interface ReportUIParams { from: string; to: string; expectedHours: number }
 interface ReportUIOptions {
-  root: HTMLElement; model: ReportUIModel; getData(): ReportUIData;
+  root: HTMLElement; model: ReportUIModel; getData(): ReportUIData; exportsAvailable?: boolean;
 }
 (function exposeReportUI(root: any, factory: () => unknown) {
   const api = factory();
@@ -186,11 +186,14 @@ interface ReportUIOptions {
     }
     function render() {
       const snapshot = readFailed ? null : session.getSnapshot();
-      field('report-repair').hidden = readFailed || !session.needsRepair();
+      const exportsAvailable = options.exportsAvailable !== false;
+      field('report-repair').hidden = exportsAvailable && (readFailed || !session.needsRepair());
       for (const id of ['report-from', 'report-to']) field<HTMLInputElement>(id).disabled = session.needsRepair();
-      field('report-msg').textContent = readFailed ? 'No se pudo leer el reporte. Reintenta desde Reportes.' : session.getError();
-      field<HTMLButtonElement>('btn-report-pdf').disabled = !snapshot;
-      field<HTMLButtonElement>('btn-report-excel').disabled = !snapshot;
+      field('report-msg').textContent = !exportsAvailable ? 'No se pudo cargar la exportación. Renueva la aplicación.'
+        : readFailed ? 'No se pudo leer el reporte. Reintenta desde Reportes.' : session.getError();
+      for (const id of ['btn-report-pdf', 'btn-report-excel', 'btn-report-csv']) {
+        field<HTMLButtonElement>(id).disabled = !snapshot || !exportsAvailable;
+      }
       const review = field<HTMLButtonElement>('report-review'); review.hidden = readFailed || !session.needsReview();
       field<HTMLButtonElement>('report-select-all').disabled = readFailed;
       field<HTMLButtonElement>('report-select-none').disabled = readFailed;

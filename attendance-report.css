@@ -52,3 +52,22 @@
 
 .report-preview { border: 1px solid var(--border-color); border-radius: 14px; background: var(--card-bg); margin-bottom: 12px; padding: 0 12px; min-width: 0; }
 .report-preview > summary { font-weight: 600; }
+
+.report-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.report-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.report-file-icon { width: 24px; height: 24px; flex: 0 0 24px; }
+
+/* WhatsApp branding is intentionally scoped; dark text preserves contrast on brand green. */
+#reports-view, #modal-report-whatsapp { --report-whatsapp-green: #25D366; --report-whatsapp-ink: #082b16; }
+#reports-view .report-whatsapp, #modal-report-whatsapp .report-whatsapp { background: var(--report-whatsapp-green); color: var(--report-whatsapp-ink); border-color: var(--report-whatsapp-green); font-weight: 700; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.report-whatsapp img { flex: 0 0 24px; object-fit: contain; }
+#modal-report-whatsapp [hidden] { display: none !important; }
+#modal-report-whatsapp button { min-width: 44px; min-height: 44px; font: inherit; border-radius: 12px; padding: 10px 12px; }
+#modal-report-whatsapp button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+#modal-report-whatsapp button:disabled { opacity: .45; cursor: default; }
+#report-file-scope, #report-file-name, #report-file-message { font-size: 13px; overflow-wrap: anywhere; }
+#report-file-scope { color: var(--text-muted); }
+#modal-report-whatsapp .btn-full { margin-top: 10px; }
+
+#report-file-share { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#modal-report-whatsapp .btn-primary { color: var(--bg-color); }

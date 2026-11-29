@@ -27,6 +27,8 @@ const PRECACHE_ASSETS = [
   './attendance-report-ui.js',
   './attendance-report.css',
   './attendance-report-csv.js',
+  './attendance-report-files.js',
+  './vendor/whatsapp-official-logo.png',
   './mini-data.js',
   './attendance-repository.js',
   './attendance-coordinator.js',

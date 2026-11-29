@@ -1,0 +1,8 @@
+{
+  "sourcePage": "https://www.meta.com/en-gb/brand/resources/whatsapp/whatsapp-brand/",
+  "sourceElement": "Existing inline SVG ._brandPortalIcon__whatsappLogo, title WhatsApp logo",
+  "sourceSVG_SHA256": "e484b2b1b175fbfab8193d853c9ce756c7343d5279cd4c82e2dbde51db84ac96",
+  "method": "Extracted existing official public SVG unchanged; no logo pack download, login or terms acceptance. Rasterization only at display scale.",
+  "rasterization": "Unchanged currentColor SVG rendered at 128×128, white foreground and transparent background. Paths, proportions and geometry unchanged; no external calls during rendering.",
+  "pngSHA256": "13089acfb81dcfa6553701bba104f26b5de0fdd42c4a66c7e2a6aaac0efe451f"
+}

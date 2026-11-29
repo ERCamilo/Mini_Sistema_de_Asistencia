@@ -1,3 +1,20 @@
+interface ReportFileSheetCell { s?: Record<string, unknown> }
+interface ReportFileXlsx {
+  utils: {
+    aoa_to_sheet(rows: unknown[][]): Record<string, unknown>;
+    decode_range(range: string): { e: { r: number; c: number } };
+    encode_cell(cell: { r: number; c: number }): string;
+    book_new(): unknown;
+    book_append_sheet(book: unknown, sheet: Record<string, unknown>, name: string): void;
+  };
+  write(book: unknown, options: { bookType: string; type: string }): ArrayBuffer;
+}
+interface ReportFilePdfCell { column: { index: number }; cell: { styles: Record<string, unknown> }; section: string }
+interface ReportFilePdfDocument {
+  setFontSize(size: number): void; text(value: string, x: number, y: number): void;
+  autoTable(options: Record<string, unknown>): void; addPage(): void; output(type: 'blob'): Blob;
+}
+interface ReportFilePdfConstructor { new(options: { orientation: string; format: string }): ReportFilePdfDocument }
 type ReportFileFormat = 'pdf' | 'xlsx' | 'csv';
 type ReportFileIntent = 'whatsapp' | 'share';
 type ReportFileStatus = 'closed' | 'preparing' | 'ready' | 'sharing' | 'cancelled' | 'failed' | 'unsupported' | 'shared' | 'error';
@@ -136,5 +153,122 @@ interface ReportFileOptions {
     field('report-file-close').addEventListener('click', options.close);
     return { close: handoff.close };
   }
-  return { fileFromBlob, actionsFor, canShare, createHandoff, downloadFile, mount };
+  function reportSummarySheet(XLSX: ReportFileXlsx, report: ReportPreviewSnapshot) {
+    const aoa: unknown[][] = [['Número', 'Nombre', 'Posición', 'Días pres.', 'Horas totales', 'Horas extra', 'Ratio total']];
+    report.rows.forEach(r => aoa.push([
+        r.employee.number, r.employee.name, r.employee.position || '',
+        r.daysPresent, r.totalHours, r.overtimeHours, r.totalRatio
+    ]));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 8 }, { wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 13 }, { wch: 11 }, { wch: 11 }];
+    const range = XLSX.utils.decode_range(String(ws['!ref']));
+    for (let C = 0; C <= range.e.c; C++) {
+        const addr = XLSX.utils.encode_cell({ r: 0, c: C });
+        if (ws[addr]) (ws[addr] as ReportFileSheetCell).s = { font: { bold: true } };
+    }
+    return ws;
+  }
+
+  function reportDetailSheet(XLSX: ReportFileXlsx, days: ReportDay[], rows: ReportRow[], valueKey: 'hours' | 'ratio') {
+    const aoa = [];
+    aoa.push(['', ...days.map(d => d.weekdayLabel), '']);
+    aoa.push(['Empleado', ...days.map(d => d.dateLabel), 'Total']);
+    rows.forEach(r => {
+        const vals = r[valueKey].map(v => (v == null ? '' : v));
+        const total = valueKey === 'hours' ? r.totalHours : r.totalRatio;
+        aoa.push([r.employee.name, ...vals, total]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 18 }, ...days.map(() => ({ wch: 5 })), { wch: 8 }];
+    const range = XLSX.utils.decode_range(String(ws['!ref']));
+    for (let R = 0; R <= range.e.r; R++) {
+        for (let C = 0; C <= range.e.c; C++) {
+            const addr = XLSX.utils.encode_cell({ r: R, c: C });
+            const cell = ws[addr] as ReportFileSheetCell | undefined;
+            if (!cell) continue;
+            const dayIdx = C - 1;
+            const isSun = dayIdx >= 0 && dayIdx < days.length && days[dayIdx].isSunday;
+            const st: Record<string, unknown> = {};
+            if (R < 2) { st.font = { bold: true }; st.alignment = { horizontal: 'center' }; }
+            if (isSun) st.fill = { fgColor: { rgb: 'FFD9C9' } };
+            if (st.font || st.fill) cell.s = st;
+        }
+    }
+    return ws;
+  }
+
+  function buildExcelFile(report: ReportPreviewSnapshot, XLSX: ReportFileXlsx) {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, reportSummarySheet(XLSX, report), 'Resumen');
+    XLSX.utils.book_append_sheet(wb, reportDetailSheet(XLSX, report.days, report.rows, 'hours'), 'Detalle Horas');
+    XLSX.utils.book_append_sheet(wb, reportDetailSheet(XLSX, report.days, report.rows, 'ratio'), 'Detalle Ratio');
+    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    return fileFromBlob(blob, report, 'xlsx');
+  }
+
+  function stripAccents(s: unknown) {
+    return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
+  }
+
+  function buildPdfFile(report: ReportPreviewSnapshot, JsPDF: ReportFilePdfConstructor) {
+    const doc = new JsPDF({ orientation: 'landscape', format: 'a4' });
+    const sunFill = [255, 217, 201];
+
+    doc.setFontSize(14);
+    doc.text('Reporte de asistencia', 14, 14);
+    doc.setFontSize(10);
+    doc.text(report.from + '  a  ' + report.to + '   (dia completo = ' + report.expectedHours + 'h)', 14, 20);
+
+    doc.autoTable({
+        startY: 25,
+        head: [['Numero', 'Nombre', 'Posicion', 'Dias', 'Horas', 'Extra', 'Ratio']],
+        body: report.rows.map(r => [
+            r.employee.number, stripAccents(r.employee.name), stripAccents(r.employee.position || ''),
+            r.daysPresent, r.totalHours, r.overtimeHours, r.totalRatio
+        ]),
+        styles: { fontSize: 9 },
+        headStyles: { fillColor: [60, 60, 60] }
+    });
+
+    // Paginate hour details by month (at most 31 day columns per page).
+    const months: Record<string, number[]> = {};
+    report.days.forEach((d, i) => { const k = d.date.slice(0, 7); (months[k] = months[k] || []).push(i); });
+    Object.keys(months).forEach(monthKey => {
+        const idxs = months[monthKey];
+        const sundayCols = new Set();
+        idxs.forEach((i, pos) => { if (report.days[i].isSunday) sundayCols.add(pos + 1); });
+        doc.addPage();
+        doc.setFontSize(12);
+        doc.text('Detalle de horas - ' + monthKey, 14, 14);
+        const head = [
+            ['Empleado', ...idxs.map(i => stripAccents(report.days[i].weekdayLabel)), 'Total'],
+            ['', ...idxs.map(i => report.days[i].dateLabel), '']
+        ];
+        const body = report.rows.map(r => {
+            const vals = idxs.map(i => (r.hours[i] == null ? '' : r.hours[i]));
+            const tot = idxs.reduce((s, i) => s + (r.hours[i] || 0), 0);
+            return [stripAccents(r.employee.name), ...vals, Math.round(tot * 100) / 100];
+        });
+        doc.autoTable({
+            startY: 19,
+            head: head,
+            body: body,
+            styles: { fontSize: 7, cellPadding: 1, halign: 'center' },
+            columnStyles: { 0: { halign: 'left', cellWidth: 26 } },
+            headStyles: { fillColor: [60, 60, 60], fontSize: 7 },
+            didParseCell: (data: ReportFilePdfCell) => {
+                if (sundayCols.has(data.column.index)) {
+                    data.cell.styles.fillColor = sunFill;
+                    if (data.section === 'head') data.cell.styles.textColor = [0, 0, 0];
+                }
+            }
+        });
+    });
+
+    const blob = doc.output('blob');
+    return fileFromBlob(blob, report, 'pdf');
+  }
+
+  return { fileFromBlob, actionsFor, canShare, createHandoff, downloadFile, mount, buildExcelFile, buildPdfFile };
 });
