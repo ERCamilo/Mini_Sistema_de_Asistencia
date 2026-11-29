@@ -4,12 +4,12 @@
     {
       "version": "2.19.2",
       "date": "2026-11-28",
-      "title": "Ajustes organizados en Más",
+      "title": "Ajustes organizados y reportes de asistencia",
       "items": [
-        "Encuentra respaldos, opciones de almacenamiento y ayuda en sus propias categorías.",
-        "Abre Conexiones o Reportes de asistencia con los accesos directos de Más.",
-        "Comida y Reportes y Solicitudes conservan sus accesos y la opción de aparecer en la barra.",
-        "El tutorial Liberar espacio muestra la nueva ruta de ajustes."
+        "Encuentra respaldo, almacenamiento y ayuda en categorías de Más, con accesos directos a Conexiones y Reportes.",
+        "Consulta una vista previa plegable por resumen o semana y elige el período y las personas antes de exportar.",
+        "Descarga PDF, Excel o CSV, incluso sin conexión. En un navegador compatible, comparte PDF o CSV desde las opciones del archivo.",
+        "Comida conserva sus accesos y el tutorial Liberar espacio muestra la nueva ruta de ajustes."
       ]
     },
     {

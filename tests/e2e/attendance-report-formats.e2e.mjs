@@ -6,8 +6,8 @@ let browser, server, base;
 const evidence = process.env.REPORT_EVIDENCE_DIR;
 before(async () => { const { chromium } = await loadPlaywright(); server = await serve(ROOT); base = `http://127.0.0.1:${server.address().port}/`; browser = await chromium.launch(); if (evidence) await mkdir(evidence, { recursive: true }); });
 after(async () => { await browser?.close(); server?.close(); });
-async function device(width = 390, theme = 'dark', staleModel = false, clock = null, missingAsset = null, staleFileController = false) {
-  const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce', acceptDownloads: true, ...(clock ? { timezoneId: clock.zone } : {}) });
+async function device(width = 390, theme = 'dark', staleModel = false, clock = null, missingAsset = null, staleFileController = false, serviceWorkers = 'block') {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers, reducedMotion: 'reduce', acceptDownloads: true, ...(clock ? { timezoneId: clock.zone } : {}) });
   await context.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
   const page = await context.newPage(), errors = [];
   if (missingAsset) await page.route('**/' + missingAsset, route => route.abort());
@@ -229,6 +229,44 @@ test('an older file controller with mount but without builders delegates to repa
     await page.click('#report-repair');
     assert.equal(await page.evaluate(() => __reportRepairClicks), 1);
     assert.equal(await page.isVisible('#modal-report-whatsapp'), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('the installed Service Worker can generate fresh PDF, Excel and CSV after a cold offline reload', async () => {
+  const { page, context, errors } = await device(390, 'light', false, null, null, false, 'allow');
+  try {
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+    const prior = await page.evaluate(() => JSON.stringify(attendanceRepository.getAll()));
+    await context.setOffline(true);
+    const response = await page.reload({ waitUntil: 'domcontentloaded' });
+    assert.equal(response.status(), 200);
+    assert.equal(response.fromServiceWorker(), true);
+    await page.waitForFunction(() => typeof localDbReady !== 'undefined' && localDbReady);
+    await page.click('#nav-more');
+    await page.click('#settings-reports');
+    await period(page);
+    for (const [format, extension] of [['pdf', 'pdf'], ['excel', 'xlsx'], ['csv', 'csv']]) {
+      await page.click('#btn-report-' + format);
+      await page.waitForFunction(() => !document.getElementById('report-file-download').disabled
+        || document.getElementById('report-file-message').textContent.includes('No se pudo preparar'));
+      assert.equal(await page.locator('#report-file-download').isEnabled(), true,
+        format + ': ' + await page.textContent('#report-file-message'));
+      const event = page.waitForEvent('download');
+      await page.click('#report-file-download');
+      const download = await event, content = await bytes(download);
+      assert.equal(download.suggestedFilename(), 'asistencia_2026-10-01_a_2026-10-08.' + extension);
+      assert.ok(content.length > 100);
+      if (format === 'pdf') assert.equal(content.subarray(0, 5).toString(), '%PDF-');
+      if (format === 'excel') assert.deepEqual([...content.subarray(0, 4)], [80, 75, 3, 4]);
+      if (format === 'csv') {
+        assert.deepEqual([...content.subarray(0, 3)], [239, 187, 191]);
+        assert.match(content.toString(), /Ana José Ríos/);
+        assert.doesNotMatch(content.toString(), /Otro equipo/);
+      }
+      await page.click('#report-file-close');
+    }
+    assert.equal(await page.evaluate(() => JSON.stringify(attendanceRepository.getAll())), prior);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
