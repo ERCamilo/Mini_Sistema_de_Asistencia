@@ -3851,7 +3851,7 @@
         let editingRequestTemplateId = null;
         let currentFilter = 'all';
         let currentView = 'attendance';
-        const reportNavigation = window.ReportNavigation.mount({ document, showView: switchView, renderIcons: applyIcons });
+        const reportNavigation = window.ReportNavigation?.mount({ document, showView: switchView, renderIcons: applyIcons });
         let selectedDate = window.LocalDate.toLocalDateKey();
         let currentWeekStart = new Date();
         let selectedUserId = null;
@@ -5589,7 +5589,7 @@
 
         // The center + is contextual: closes the open big modal, else toggles the add sheet.
         function handleNavFab() {
-            if (currentView === 'reports') { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
+            if (currentView === 'reports' && reportNavigation) { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
             if (activeBigModal === 'comida-sheet') { window.ComidaUI.closeSheet(); return; }
             if (activeBigModal) { closeModal(activeBigModal); return; }
             if (currentView === 'comida') { window.ComidaUI.openAdd(); return; }
@@ -5628,7 +5628,7 @@
             const open = document.querySelector('.modal.active');
             if (open) return () => closeModal(open.id);
             if (currentView === 'more' && settingsMenu.current()) return () => settingsMenu.back();
-            if (currentView === 'reports') return reportNavigation.close;
+            if (currentView === 'reports' && reportNavigation) return reportNavigation.close;
             if (currentView !== 'attendance') return () => switchView('attendance');
             return null;
         }
@@ -5666,7 +5666,7 @@
                 if (document.body.classList.contains('add-menu-open')) { closeAddMenu(); return; }
                 const open = document.querySelector('.modal.active');
                 if (open) { closeModal(open.id); return; }
-                if (currentView === 'reports') { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
+                if (currentView === 'reports' && reportNavigation) { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
                 if (currentView === 'more') settingsMenu.back();
                 return;
             }
@@ -6591,7 +6591,7 @@
         }
 
         function switchView(view, invoker = document.activeElement) {
-            reportNavigation.transition(currentView, view, invoker);
+            reportNavigation?.transition(currentView, view, invoker);
             if (view !== 'more') settingsMenu.reset();
             closeAddMenu();
             if (activeBigModal) closeModal(activeBigModal);

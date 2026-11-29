@@ -11,10 +11,11 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function device() {
+async function device({ omitNavigationAsset = false } = {}) {
   const context = await browser.newContext({ viewport: PHONE, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  if (omitNavigationAsset) await page.route('**/report-navigation.js', route => route.abort());
   await page.goto(base + 'manifest.json');
   await page.evaluate(() => {
     localStorage.setItem('tutorialsSeen', '["marcar-asistencia"]');
@@ -24,9 +25,29 @@ async function device() {
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.fill('#mini-welcome-name', 'Report Test');
   await page.click('.mini-welcome-submit');
-  await page.waitForFunction(() => typeof attendanceRepository !== 'undefined' && localDbReady);
+  await page.waitForFunction(() => typeof attendanceRepository !== 'undefined' && localDbReady, null,
+    omitNavigationAsset ? { timeout: 5000 } : undefined);
   return { context, page, errors };
 }
+
+test('an unavailable report-navigation script does not block startup or ordinary navigation', async () => {
+  const { context, page, errors } = await device({ omitNavigationAsset: true });
+  try {
+    assert.equal(await page.evaluate(() => window.ReportNavigation), undefined);
+    assert.equal(await page.isVisible('#attendance-view'), true);
+    await page.click('#nav-add');
+    await page.waitForFunction(() => document.body.classList.contains('add-menu-open'));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.body.classList.contains('add-menu-open'));
+    await page.click('#nav-more');
+    await page.click('#settings-reports');
+    assert.equal(await page.isVisible('#reports-view'), true);
+    assert.equal(await page.getAttribute('#nav-add', 'aria-label'), 'Agregar');
+    await leave(page, 'back');
+    await page.waitForSelector('#attendance-view:not(.hidden)');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
 
 async function leave(page, action) {
   if (action === 'fab') await page.click('#nav-add');
