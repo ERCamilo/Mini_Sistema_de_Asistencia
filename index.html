@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="./comida.css">
     <link rel="stylesheet" href="./app-updates.css">
     <link rel="stylesheet" href="./settings-menu.css">
+    <link rel="stylesheet" href="./attendance-report.css">
 
     <style>
         /* --- DEFINICIÓN DE TEMAS (VARIABLES CSS) --- */
@@ -3443,22 +3444,41 @@
         </div>
     </div>
 
-    <!-- VISTA REPORTE DE ASISTENCIA -->
+    <!-- Selected attendance snapshot: preview and existing file actions share one scope. -->
     <div id="reports-view" class="hidden">
-        <div class="dashboard-panel">
-            <div class="modal-subtitle" id="report-msg" style="text-align:center;margin-bottom:18px;">Elegí el rango de fechas</div>
-            <div style="margin-bottom:12px;">
-                <label for="report-from" style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Desde</label>
-                <input type="text" id="report-from" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-from')" placeholder="dd-mm-aaaa" style="cursor:pointer;min-height:44px;">
+        <div class="report-panel">
+            <div class="report-period">
+                <label for="report-from">Desde<input type="text" id="report-from" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-from')" placeholder="dd-mm-aaaa"></label>
+                <label for="report-to">Hasta<input type="text" id="report-to" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-to')" placeholder="dd-mm-aaaa"></label>
             </div>
-            <div style="margin-bottom:12px;">
-                <label for="report-to" style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Hasta</label>
-                <input type="text" id="report-to" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-to')" placeholder="dd-mm-aaaa" style="cursor:pointer;min-height:44px;">
+            <label class="report-hours">Horas de un día completo<input type="number" id="report-expected" class="search-input" value="8" min="1" step="0.5"></label>
+            <p id="report-msg" role="status" aria-live="polite"></p>
+            <button type="button" id="report-repair" class="btn-full btn-secondary" hidden onclick="window.MiniUpdates.check()">Renovar aplicación</button>
+            <button type="button" id="report-review" hidden>Confirmar selección disponible</button>
+            <details id="report-preview" class="report-preview">
+                <summary>Vista previa</summary>
+            <div class="report-view-modes" role="group" aria-label="Vista del reporte">
+                <button type="button" data-report-mode="summary" aria-pressed="true">Resumen</button>
+                <button type="button" data-report-mode="week" aria-pressed="false">Semana</button>
             </div>
-            <div style="margin-bottom:18px;">
-                <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Horas de un día completo</label>
-                <input type="number" id="report-expected" class="search-input" value="8" min="1" step="0.5">
+                <div id="report-week-nav" class="report-week-nav" hidden><button type="button" id="report-week-prev" aria-label="Semana anterior"><span class="ic" data-icon="chevronLeft" data-icon-vector aria-hidden="true"></span></button><span id="report-week-label"></span><button type="button" id="report-week-next" aria-label="Semana siguiente"><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span></button></div>
+                <div id="report-scroll" role="region" aria-label="Tabla de asistencia desplazable" tabindex="0"><div id="report-table"></div></div>
+                <div id="report-scroll-controls" class="report-scroll-controls" hidden><button type="button" id="report-scroll-left" aria-label="Desplazar a la izquierda"><span class="ic" data-icon="chevronLeft" data-icon-vector aria-hidden="true"></span></button><button type="button" id="report-scroll-right" aria-label="Desplazar a la derecha"><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span></button></div>
+                <p id="report-period-total"></p><p id="report-scope"></p>
+            </details>
+            <details id="report-options" class="report-options">
+                <summary>Opciones del reporte</summary>
+            <div id="report-people" class="report-people">
+                <p id="report-person-summary">Personas</p>
+                <div class="report-person-actions"><button type="button" id="report-select-all">Seleccionar todas</button><button type="button" id="report-select-none">Ninguna</button></div>
+                <div id="report-people-list"></div>
             </div>
+            <div class="report-controls-row">
+                <label>Nombre<select id="report-name-mode" class="search-input"><option value="full">Completo</option><option value="first">Primer nombre</option><option value="initials">Iniciales</option></select></label>
+                <label id="report-density-field" hidden>Ancho de días<select id="report-density" class="search-input"><option value="36">Compacto · 36 px</option><option value="48">Cómodo · 48 px</option></select></label>
+            </div>
+                <div class="report-legend"><span>1 · Día completo</span><span>Menos de 1 · Jornada parcial</span><span>Más de 1 · Jornada extra</span><span>— · Sin registro</span></div>
+            </details>
             <button type="button" class="btn-full btn-primary" id="btn-report-pdf">Generar PDF</button>
             <button type="button" class="btn-full btn-primary" id="btn-report-excel">Generar Excel</button>
         </div>
@@ -3785,6 +3805,7 @@
     <script src="./employee-number-modal.js"></script>
     <script src="./draft-import.js"></script>
     <script src="./attendance-report.js"></script>
+    <script src="./attendance-report-ui.js"></script>
     <script src="./attendance-report-csv.js"></script>
     <script src="./local-db.js"></script>
     <script src="./mini-sa-envelope.js"></script>
@@ -3856,6 +3877,7 @@
         let editingRequestTemplateId = null;
         let currentFilter = 'all';
         let currentView = 'attendance';
+        let reportPreview = null;
         const reportNavigation = window.ReportNavigation?.mount({ document, showView: switchView, renderIcons: applyIcons });
         let selectedDate = window.LocalDate.toLocalDateKey();
         let currentWeekStart = new Date();
@@ -3887,6 +3909,7 @@
             rules: window.EmployeeNumberRules,
             onSnapshotChanged: (nextUsers) => {
                 users = nextUsers;
+                if (currentView === 'reports') reportPreview?.refresh();
             }
         });
         // Storage v2: starts on localStorage, switches to IndexedDB in bootStorage().
@@ -3897,6 +3920,7 @@
             storage: attendanceStorage,
             onSnapshotChanged: (nextAttendance) => {
                 attendanceData = nextAttendance;
+                if (currentView === 'reports') reportPreview?.refresh();
             }
         });
         const attendanceCoordinator = window.AttendanceCoordinator.createAttendanceCoordinator({
@@ -3916,6 +3940,7 @@
                 if (typeof renderList === 'function') renderList();
                 if (typeof renderEmployeesList === 'function') renderEmployeesList();
                 if (typeof updateDashboard === 'function') updateDashboard();
+                if (currentView === 'reports') reportPreview?.refresh();
             }
         });
         window.workContextManager = workContextManager;
@@ -5556,6 +5581,7 @@
             }
             const el = document.getElementById(id);
             if (!el) return;
+            if (currentView === 'reports') reportPreview?.rememberFocus(document.activeElement);
             if (BIG_MODALS.has(id)) {
                 closeAddMenu();
                 if (activeBigModal && activeBigModal !== id) closeModal(activeBigModal);
@@ -5590,6 +5616,7 @@
                 pendingDraftConflict = null;
             }
             if (wasOpen && currentView === 'more' && !topmostModal()) settingsMenu.restoreFocus();
+            if (wasOpen && currentView === 'reports' && !topmostModal()) reportPreview?.restoreFocus();
         }
 
         // The center + is contextual: closes the open big modal, else toggles the add sheet.
@@ -6106,26 +6133,44 @@
             return setReportDate(fieldId, document.getElementById(fieldId).value);
         }
 
+        reportPreview = window.AttendanceReportUI?.mount({
+            root: document.getElementById('reports-view'), model: window.AttendanceReport,
+            getData: () => {
+                const activeId = workContextManager.getActiveId();
+                const context = workContextManager.getActive();
+                return { users, attendance: attendanceData, workContext: context,
+                    contextMissing: !!activeId && !context };
+            }
+        });
+
         function enterReportsView() {
+            if (!reportPreview) {
+                document.getElementById('report-msg').textContent = 'No se pudo cargar la vista previa. Renueva la aplicación.';
+                document.getElementById('report-repair').hidden = false;
+                for (const id of ['report-from', 'report-to', 'report-expected', 'btn-report-pdf', 'btn-report-excel']) {
+                    document.getElementById(id).disabled = true;
+                }
+                return;
+            }
             const today = new Date();
             const first = new Date(today.getFullYear(), today.getMonth(), 1);
-            const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            setReportDate('report-from', fmt(first));
-            setReportDate('report-to', fmt(today));
-            document.getElementById('report-expected').value = localStorage.getItem('expectedHoursPerDay') || '8';
-            document.getElementById('report-msg').textContent = 'Elegí el rango de fechas';
+            reportPreview.enter({ from: window.LocalDate.toLocalDateKey(first), to: window.LocalDate.toLocalDateKey(today),
+                expectedHours: Number(localStorage.getItem('expectedHoursPerDay')) || 8 });
         }
 
         function readReportParams() {
+            if (!reportPreview) return { error: 'No se pudo cargar la vista previa. Renueva la aplicación.' };
             const from = readReportDate('report-from');
             const to = readReportDate('report-to');
-            const expected = parseFloat(document.getElementById('report-expected').value) || 8;
             if (!from || !to) return { error: 'Elegí ambas fechas' };
             if (from > to) return { error: '"Desde" es posterior a "Hasta"' };
             if (AttendanceReport.rangeDays(from, to) > REPORT_MAX_DAYS) return { error: 'Máximo 3 meses (92 días)' };
             if (!users.length) return { error: 'No hay empleados cargados' };
-            saveLocalSetting('expectedHoursPerDay', String(expected));
-            return { from, to, expected };
+            reportPreview.refresh();
+            const report = reportPreview.getSnapshot();
+            if (!report) return { error: document.getElementById('report-msg').textContent };
+            saveLocalSetting('expectedHoursPerDay', String(report.expectedHours));
+            return { from, to, expected: report.expectedHours, report };
         }
 
         function reportSummarySheet(XLSX, report) {
@@ -6193,7 +6238,7 @@
             showOcrLoading('Generando Excel...');
             try {
                 const XLSX = await loadXLSX();
-                const report = AttendanceReport.buildAttendanceReport(users, attendanceData, p.from, p.to, p.expected);
+                const report = p.report;
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, reportSummarySheet(XLSX, report), 'Resumen');
                 XLSX.utils.book_append_sheet(wb, reportDetailSheet(XLSX, report.days, report.rows, 'hours'), 'Detalle Horas');
@@ -6226,7 +6271,7 @@
             showOcrLoading('Generando PDF...');
             try {
                 const JsPDF = await loadJsPDF();
-                const report = AttendanceReport.buildAttendanceReport(users, attendanceData, p.from, p.to, p.expected);
+                const report = p.report;
                 const doc = new JsPDF({ orientation: 'landscape', format: 'a4' });
                 const sunFill = [255, 217, 201];
 
@@ -6433,9 +6478,10 @@
 
         // Campos "Desde"/"Hasta" del reporte
         function openReportDatePicker(fieldId) {
+            if (document.getElementById(fieldId).disabled) return;
             openDatePicker(readReportDate(fieldId), (d) => {
                 setReportDate(fieldId, d);
-                document.getElementById('report-msg').textContent = 'Elegí el rango de fechas';
+                document.getElementById(fieldId).dispatchEvent(new Event('change', { bubbles: true }));
             });
         }
 

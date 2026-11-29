@@ -228,8 +228,8 @@ test('report dates stay dd-mm-aaaa through calendar selection and real local PDF
       };
       window.__generated = [];
       window.__periods = [];
-      const build = AttendanceReport.buildAttendanceReport;
-      AttendanceReport.buildAttendanceReport = (...args) => {
+      const build = reportPreview.getSnapshot;
+      reportPreview.getSnapshot = (...args) => {
         const report = build(...args);
         __periods.push({ from: report.from, to: report.to, days: report.days.length, hours: report.rows[0].totalHours });
         return report;
