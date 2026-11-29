@@ -291,6 +291,29 @@ async function downloadBytes(download) {
   return Buffer.concat(chunks);
 }
 
+test('empty day hours preserve the eight-hour default for real report downloads', async () => {
+  const { page, context, errors } = await device();
+  try {
+    await period(page);
+    await page.locator('#report-expected').fill('4');
+    assert.equal(await page.evaluate(() => reportPreview.getSnapshot()?.expectedHours), 4);
+    await page.locator('#report-expected').fill('');
+    assert.equal(await page.evaluate(() => reportPreview.getSnapshot()?.expectedHours), 8);
+    await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }));
+    for (const [format, signature] of [['pdf', '%PDF-'], ['excel', 'PK']]) {
+      const downloaded = page.waitForEvent('download');
+      await page.click('#btn-report-' + format);
+      const content = await downloadBytes(await downloaded);
+      assert.equal(content.subarray(0, signature.length).toString(), signature);
+    }
+    await page.locator('#report-expected').fill('0');
+    assert.equal(await page.evaluate(() => reportPreview.getSnapshot()), null);
+    assert.equal(await page.locator('#btn-report-pdf').isEnabled(), false);
+    assert.equal(await page.locator('#btn-report-excel').isEnabled(), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test('existing PDF and Excel downloads capture the displayed scope before loading their real libraries', async () => {
   for (const kind of ['excel', 'pdf']) {
     const { page, context, errors } = await device();

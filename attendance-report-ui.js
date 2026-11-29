@@ -148,8 +148,9 @@
         }
         function params() {
             var _a, _b;
+            const hours = field('report-expected');
             return { from: ((_a = model === null || model === void 0 ? void 0 : model.parseReportDate) === null || _a === void 0 ? void 0 : _a.call(model, field('report-from').value)) || '', to: ((_b = model === null || model === void 0 ? void 0 : model.parseReportDate) === null || _b === void 0 ? void 0 : _b.call(model, field('report-to').value)) || '',
-                expectedHours: Number(field('report-expected').value) };
+                expectedHours: hours.value === '' && !hours.validity.badInput ? 8 : Number(hours.value) };
         }
         function scrollState() {
             if (!preview.open || !scroller.getClientRects().length) {

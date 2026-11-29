@@ -106,8 +106,9 @@ interface ReportUIOptions {
       const result = document.createElement(tag); result.textContent = text; result.className = className; return result;
     }
     function params(): ReportUIParams {
+      const hours = field<HTMLInputElement>('report-expected');
       return { from: model?.parseReportDate?.(field<HTMLInputElement>('report-from').value) || '', to: model?.parseReportDate?.(field<HTMLInputElement>('report-to').value) || '',
-        expectedHours: Number(field<HTMLInputElement>('report-expected').value) };
+        expectedHours: hours.value === '' && !hours.validity.badInput ? 8 : Number(hours.value) };
     }
     function scrollState() {
       if (!preview.open || !scroller.getClientRects().length) { field('report-scroll-controls').hidden = true; return; }
