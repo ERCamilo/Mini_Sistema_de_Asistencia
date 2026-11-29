@@ -6151,9 +6151,12 @@
             return setReportDate(fieldId, document.getElementById(fieldId).value);
         }
 
+        const reportFileApi = window.AttendanceReportFiles;
+        const reportFilesAvailable = ['mount', 'fileFromBlob', 'buildPdfFile', 'buildExcelFile']
+            .every(method => typeof reportFileApi?.[method] === 'function');
         reportPreview = window.AttendanceReportUI?.mount({
             root: document.getElementById('reports-view'), model: window.AttendanceReport,
-            exportsAvailable: typeof window.AttendanceReportFiles?.mount === 'function',
+            exportsAvailable: reportFilesAvailable,
             getData: () => {
                 const activeId = workContextManager.getActiveId();
                 const context = workContextManager.getActive();
@@ -6162,7 +6165,7 @@
             }
         });
 
-        const reportFileHandoff = window.AttendanceReportFiles?.mount?.({
+        const reportFileHandoff = reportFilesAvailable ? reportFileApi.mount({
             document,
             getSnapshot: () => {
                 const params = readReportParams();
@@ -6170,12 +6173,12 @@
                 return params.report || null;
             },
             generateFile: async (snapshot, format) => {
-                if (format === 'csv') return window.AttendanceReportFiles.fileFromBlob(new Blob([window.AttendanceReportCsv.buildCsv(snapshot)]), snapshot, 'csv');
-                if (format === 'pdf') return window.AttendanceReportFiles.buildPdfFile(snapshot, await loadJsPDF());
-                return window.AttendanceReportFiles.buildExcelFile(snapshot, await loadXLSX());
+                if (format === 'csv') return reportFileApi.fileFromBlob(new Blob([window.AttendanceReportCsv.buildCsv(snapshot)]), snapshot, 'csv');
+                if (format === 'pdf') return reportFileApi.buildPdfFile(snapshot, await loadJsPDF());
+                return reportFileApi.buildExcelFile(snapshot, await loadXLSX());
             },
             open: () => openModal('modal-report-whatsapp'), close: () => closeModal('modal-report-whatsapp')
-        });
+        }) : null;
 
         function enterReportsView() {
             if (!reportPreview) {

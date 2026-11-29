@@ -7,15 +7,16 @@ test('format actions register local assets and the unchanged controller instead 
   for (const asset of ['attendance-report-ui.js', 'attendance-report.css', 'attendance-report-files.js', 'attendance-report-csv.js', 'vendor/whatsapp-official-logo.png']) {
     assert.ok(html.includes('./' + asset), asset); assert.ok(sw.includes("'./" + asset + "'"), asset);
   }
-  assert.match(html, /window\.AttendanceReportFiles\?\.mount\?\.\(/);
+  assert.match(html, /const reportFileApi = window\.AttendanceReportFiles;/);
+  assert.match(html, /reportFilesAvailable \? reportFileApi\.mount\(/);
   assert.match(html, /if \(id === 'modal-report-whatsapp'\) reportFileHandoff\?\.close\(\)/);
   assert.doesNotMatch(html, /onclick = generate(?:Pdf|Excel)Report/);
   for (const format of ['pdf', 'excel', 'csv']) {
     assert.match(html, new RegExp('id="btn-report-' + format + '"[^>]*><svg class="report-file-icon"'));
   }
   for (const action of ['download', 'share', 'whatsapp', 'close']) assert.ok(html.includes('id="report-file-' + action + '"'));
-  assert.match(html, /AttendanceReportFiles.buildPdfFile/);
-  assert.match(html, /AttendanceReportFiles.buildExcelFile/);
+  assert.match(html, /reportFileApi\.buildPdfFile/);
+  assert.match(html, /reportFileApi\.buildExcelFile/);
 });
 
 test('simplified report menu keeps secondary controls below the table in one disclosure', () => {

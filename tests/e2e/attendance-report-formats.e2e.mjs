@@ -6,11 +6,16 @@ let browser, server, base;
 const evidence = process.env.REPORT_EVIDENCE_DIR;
 before(async () => { const { chromium } = await loadPlaywright(); server = await serve(ROOT); base = `http://127.0.0.1:${server.address().port}/`; browser = await chromium.launch(); if (evidence) await mkdir(evidence, { recursive: true }); });
 after(async () => { await browser?.close(); server?.close(); });
-async function device(width = 390, theme = 'dark', staleModel = false, clock = null, missingAsset = null) {
+async function device(width = 390, theme = 'dark', staleModel = false, clock = null, missingAsset = null, staleFileController = false) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce', acceptDownloads: true, ...(clock ? { timezoneId: clock.zone } : {}) });
   await context.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
   const page = await context.newPage(), errors = [];
   if (missingAsset) await page.route('**/' + missingAsset, route => route.abort());
+  if (staleFileController) {
+    const source = await readFile(new URL('../../attendance-report-files.js', import.meta.url), 'utf8');
+    const fixture = source + '\nfor (const key of ["buildPdfFile", "buildExcelFile"]) delete window.AttendanceReportFiles[key];';
+    await page.route('**/attendance-report-files.js', route => route.fulfill({ contentType: 'text/javascript', body: fixture }));
+  }
   if (clock) await page.clock.install({ time: new Date(clock.time) });
   if (staleModel) {
     // Keep the current implementation but simulate an incompatible cached API contract.
@@ -211,3 +216,19 @@ for (const unavailable of ['attendance-report-files.js', 'attendance-report-ui.j
     } finally { await context.close(); }
   });
 }
+
+test('an older file controller with mount but without builders delegates to repair', async () => {
+  const { page, context, errors } = await device(390, 'dark', false, null, null, true);
+  try {
+    await period(page);
+    assert.equal(await page.evaluate(() => typeof AttendanceReportFiles.mount), 'function');
+    assert.equal(await page.evaluate(() => reportPreview.getSnapshot()?.rows.length), 2);
+    for (const format of ['pdf', 'excel', 'csv']) assert.equal(await page.isEnabled('#btn-report-' + format), false, format);
+    assert.equal(await page.isVisible('#report-repair'), true);
+    await page.evaluate(() => { window.__reportRepairClicks = 0; MiniUpdates.check = () => { __reportRepairClicks++; }; });
+    await page.click('#report-repair');
+    assert.equal(await page.evaluate(() => __reportRepairClicks), 1);
+    assert.equal(await page.isVisible('#modal-report-whatsapp'), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
