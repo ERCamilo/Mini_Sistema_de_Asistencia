@@ -188,7 +188,8 @@ test('when the old IndexedDB snapshot is the newest copy, the migration uses it'
 });
 
 async function confirmStorageToggle(page) {
-  await page.evaluate(() => { switchView('more'); setMoreTab('settings'); });
+  await page.click('#nav-more');
+  if (!await page.isVisible('#btn-storage-mode')) await page.click('[data-settings-category="storage"]');
   await page.click('#btn-storage-mode');
   await Promise.all([page.waitForEvent('domcontentloaded'),page.click('#modal-confirm.active #confirm-ok')]);
   await waitForStorageBoot(page);
@@ -201,7 +202,8 @@ test('Ajustes: back to the old storage and forward again, keeping every mark (ro
     const days = await page.evaluate(seedV1, { months: 2, employees: 5 });
     await openApp(page);
     assert.equal(await page.evaluate(() => usingMiniDataV2()), true);
-    await page.evaluate(() => { switchView('more'); setMoreTab('settings'); });
+    await page.click('#nav-more');
+    await page.click('[data-settings-category="storage"]');
     assert.match(await page.textContent('#storage-mode-hint'), new RegExp(days + ' días'));
 
     await confirmStorageToggle(page);

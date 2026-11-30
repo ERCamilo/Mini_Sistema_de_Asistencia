@@ -69,6 +69,7 @@ test('Tutoriales menu: player shows captions below the video and a step bar that
   const { context, page, errors } = await namedPhone();
   try {
     await page.click('#nav-more');
+    await page.click('[data-settings-category="help"]');
     await page.click('#btn-tutorials');
     await page.waitForSelector('#modal-tutorials.active [data-tutorial-id="marcar-asistencia"]');
     assert.equal(await page.locator('#modal-tutorials [data-tutorial-id]').count(), Tutorials.LIST.length);
@@ -92,6 +93,7 @@ test('without the video the player lists the steps as text', { skip: DRAFT }, as
   try {
     await page.route('**/*.webm', route => route.abort());
     await page.click('#nav-more');
+    await page.click('[data-settings-category="help"]');
     await page.click('#btn-tutorials');
     await page.click('[data-tutorial-id="agregar-empleado"]');
     await page.waitForSelector('#modal-tutorials .tutorial-fallback:not([hidden]) li');
@@ -106,6 +108,7 @@ test('"Guardar para ver sin señal" stores every video and the player uses the s
   const { context, page, errors } = await namedPhone();
   try {
     await page.click('#nav-more');
+    await page.click('[data-settings-category="help"]');
     await page.click('#btn-tutorials');
     await page.click('#btn-tutorials-offline');
     await page.waitForFunction(() => /guardados/i.test(document.getElementById('tutorials-offline-status')?.textContent || ''), null, { timeout: 20000 });

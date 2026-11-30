@@ -700,7 +700,9 @@ async function waitForStorage(page) {
 
 async function openDataSettings(page) {
   await page.locator('#nav-more').click();
-  await page.locator('#btn-more-tab-data').click();
+  if (await page.locator('[data-settings-panel="backups"]').isVisible()) return;
+  if (await page.locator('#settings-back').isVisible()) await page.locator('#settings-back').click();
+  await page.locator('[data-settings-category="backups"]').click();
 }
 
 async function loadBackupFile(page, buffer) {

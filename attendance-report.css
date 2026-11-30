@@ -1,0 +1,73 @@
+#reports-view .report-panel { max-width: 1000px; margin: 0 auto; padding: 16px 16px 100px; min-width: 0; }
+#reports-view [hidden] { display: none !important; }
+.report-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.report-panel label { font-size: 12px; color: var(--text-color); }
+.report-panel .search-input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: 16px; padding: 10px; }
+.report-hours { display: grid; gap: 4px; margin: 12px 0; }
+.report-options { border: 1px solid var(--border-color); border-radius: 14px; background: var(--card-bg); margin-bottom: 12px; padding: 0 12px; }
+.report-options > summary, .report-preview > summary { min-height: 44px; align-content: center; cursor: pointer; font-size: 14px; }
+.report-person-actions { display: flex; gap: 8px; margin: 8px 0; }
+#report-people-list { max-height: 200px; overflow-y: auto; }
+.report-person { display: flex; align-items: center; gap: 10px; min-height: 44px; overflow-wrap: anywhere; color: var(--text-color) !important; }
+.report-person input { flex: 0 0 22px; width: 22px; height: 22px; accent-color: var(--accent-color); }
+.report-controls-row, .report-view-modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.report-controls-row > label { display: grid; gap: 4px; flex: 1; min-width: 110px; }
+.report-panel button:not(.btn-full) { font: inherit; font-size: 14px; min-height: 44px; min-width: 44px; border-radius: 12px; padding: 10px 12px; border: 1px solid var(--border-color); color: var(--text-color); background: var(--card-bg); cursor: pointer; }
+.report-panel .btn-primary { color: var(--bg-color); }
+.report-view-modes button { flex: 1; }
+.report-panel button[aria-pressed="true"] { background: var(--accent-color); color: var(--bg-color); border-color: var(--accent-color); }
+.report-panel button:disabled { opacity: .45; cursor: default; }
+.report-panel button:focus-visible, .report-panel input:focus-visible, .report-panel select:focus-visible, #report-scroll:focus-visible, .report-options > summary:focus-visible, .report-preview > summary:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+#report-msg { color: var(--danger-color); font-size: 13px; margin: 10px 0; overflow-wrap: anywhere; }
+#report-msg:empty { display: none; }
+#report-scope { color: var(--text-muted); font-size: 11px; margin: 0 0 12px; overflow-wrap: anywhere; }
+#report-period-total { font-size: 14px; font-weight: 600; margin: 10px 0 4px; }
+.report-week-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
+#report-week-label { text-align: center; font-size: 12px; min-width: 0; }
+.report-scroll-controls { display: flex; justify-content: flex-end; gap: 8px; margin: 8px 0; }
+#report-scroll { overflow: auto; max-width: 100%; max-height: 60dvh; overscroll-behavior: contain; border: 1px solid var(--border-color); border-radius: 14px; background: var(--card-bg); }
+#report-table table { border-collapse: separate; border-spacing: 0; color: var(--text-color); font-variant-numeric: tabular-nums; }
+#report-table caption { text-align: left; font-size: 12px; color: var(--text-muted); padding: 12px; }
+#report-table th, #report-table td { border-bottom: 1px solid var(--border-color); padding: 10px 4px; text-align: center; font-size: 14px; background: var(--card-bg); }
+#report-table thead th { position: sticky; top: 0; z-index: 2; font-size: 11px; background: var(--input-bg); }
+#report-table thead span { display: block; }
+#report-table .report-identity { position: sticky; left: 0; z-index: 1; text-align: left; overflow-wrap: anywhere; padding: 10px; }
+#report-table thead .report-identity { z-index: 3; }
+.report-employee-number { display: block; color: var(--accent-color); font-size: 12px; }
+.report-employee-name { display: block; font-weight: 500; }
+.report-summary-table { width: 100%; table-layout: fixed; }
+.report-summary-table th:first-child { width: 50%; }
+.report-week-table { table-layout: fixed; }
+.report-person-col { width: 152px; }
+.report-day-col { width: var(--report-day-width, 36px); }
+.report-total-col { width: 76px; }
+#report-table .is-missing { color: var(--text-muted); }
+#report-table .is-complete { color: var(--success-color); font-weight: 700; }
+#report-table .is-below { color: var(--danger-color); font-weight: 700; }
+#report-table .is-extra { color: var(--extra-color); font-weight: 700; }
+#report-table tfoot th, #report-table tfoot td { background: var(--input-bg); font-weight: 700; }
+.report-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; color: var(--text-muted); font-size: 11px; }
+.report-people { margin-top: 8px; }
+#report-person-summary { font-size: 12px; color: var(--text-muted); margin: 4px 0; }
+
+.report-preview { border: 1px solid var(--border-color); border-radius: 14px; background: var(--card-bg); margin-bottom: 12px; padding: 0 12px; min-width: 0; }
+.report-preview > summary { font-weight: 600; }
+
+.report-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.report-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.report-file-icon { width: 24px; height: 24px; flex: 0 0 24px; }
+
+/* WhatsApp branding is intentionally scoped; dark text preserves contrast on brand green. */
+#reports-view, #modal-report-whatsapp { --report-whatsapp-green: #25D366; --report-whatsapp-ink: #082b16; }
+#reports-view .report-whatsapp, #modal-report-whatsapp .report-whatsapp { background: var(--report-whatsapp-green); color: var(--report-whatsapp-ink); border-color: var(--report-whatsapp-green); font-weight: 700; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.report-whatsapp img { flex: 0 0 24px; object-fit: contain; }
+#modal-report-whatsapp [hidden] { display: none !important; }
+#modal-report-whatsapp button { min-width: 44px; min-height: 44px; font: inherit; border-radius: 12px; padding: 10px 12px; }
+#modal-report-whatsapp button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+#modal-report-whatsapp button:disabled { opacity: .45; cursor: default; }
+#report-file-scope, #report-file-name, #report-file-message { font-size: 13px; overflow-wrap: anywhere; }
+#report-file-scope { color: var(--text-muted); }
+#modal-report-whatsapp .btn-full { margin-top: 10px; }
+
+#report-file-share { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#modal-report-whatsapp .btn-primary { color: var(--bg-color); }

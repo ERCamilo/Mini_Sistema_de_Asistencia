@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="./employee-report.css">
     <link rel="stylesheet" href="./comida.css">
     <link rel="stylesheet" href="./app-updates.css">
+    <link rel="stylesheet" href="./settings-menu.css">
+    <link rel="stylesheet" href="./attendance-report.css">
 
     <style>
         /* --- DEFINICIÓN DE TEMAS (VARIABLES CSS) --- */
@@ -640,6 +642,11 @@
             color: var(--text-color);
             font-size: 16px;
             transition: border-color 0.2s;
+        }
+
+        #reports-view input[aria-haspopup="dialog"]:focus-visible {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
         }
 
         .search-input:focus {
@@ -1855,6 +1862,10 @@
             transform: rotate(135deg);
         }
 
+        body .nav-fab[data-report-return] .fab-glyph {
+            transform: none;
+        }
+
         /* Hoja inferior "Agregar empleado": sube desde abajo, la barra inferior sigue visible */
         .add-sheet-backdrop {
             position: fixed;
@@ -2948,262 +2959,224 @@
     <div id="comida-view" class="hidden"></div>
 
     <div id="more-view" class="hidden">
-        <div class="view-selector">
-            <div class="view-mode-pills">
-                <button type="button" class="view-btn active" id="btn-more-tab-settings" onclick="setMoreTab('settings')">
-                    <span class="ic" data-icon="settings"></span> Ajustes
+        <div id="settings-home" class="settings-home">
+            <button type="button" id="settings-account" class="settings-category settings-account" aria-haspopup="dialog">
+                <span class="settings-account-avatar" aria-hidden="true"><img id="settings-account-brand" src="./vendor/google-g.png" alt="" width="24" height="24"><img id="settings-account-photo" alt="" referrerpolicy="no-referrer" hidden><span id="settings-account-initial" hidden></span></span>
+                <span class="settings-category-copy"><strong id="settings-account-title">Cuenta Google</strong><small id="settings-account-hint">Puedes seguir usando Mini sin iniciar sesión.</small></span>
+                <span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+            </button>
+            <div class="settings-shortcuts" aria-label="Accesos rápidos">
+                <button type="button" id="connections-open" aria-haspopup="dialog" onclick="openP2PTransferModal()"><span class="ic" data-icon="link" data-icon-vector aria-hidden="true"></span> Conexiones</button>
+                <button type="button" id="settings-reports" onclick="switchView('reports', event.currentTarget)"><span class="ic" data-icon="reports" data-icon-vector aria-hidden="true"></span> Reportes</button>
+            </div>
+            <p class="settings-label">AJUSTES</p>
+            <nav class="settings-categories" aria-label="Categorías de ajustes">
+                <button type="button" class="settings-category" data-settings-category="appearance" aria-haspopup="dialog">
+                    <span class="ic" data-icon="palette" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Apariencia</strong><small>Tema de color e íconos</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
                 </button>
-                <button type="button" class="view-btn" id="btn-more-tab-data" onclick="setMoreTab('data')">
-                    <span class="ic" data-icon="backup"></span> Gestión de Datos
+                <button type="button" class="settings-category" data-settings-category="attendance">
+                    <span class="ic" data-icon="bell" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Asistencia y avisos</strong><small>Recordatorio diario</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
                 </button>
+                <button type="button" class="settings-category" data-settings-category="connections" aria-haspopup="dialog">
+                    <span class="ic" data-icon="link" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Conexiones</strong><small>Internet o conexión directa</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="backups">
+                    <span class="ic" data-icon="backup" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Respaldos y restauración</strong><small>Guardar, archivar y recuperar</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="employees">
+                    <span class="ic" data-icon="employees" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Empleados y planillas</strong><small>Importar, exportar y organizar</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="storage">
+                    <span class="ic" data-icon="package" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Almacenamiento</strong><small>Espacio y datos del dispositivo</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-category" data-settings-category="help">
+                    <span class="ic" data-icon="settings" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Aplicación y ayuda</strong><small>Instalación, tutoriales y novedades</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+            </nav>
+            <div class="settings-section settings-home-sections">
+                <div class="settings-section-title">
+                    <span class="ic" data-icon="more" data-icon-vector aria-hidden="true"></span> Secciones
+                </div>
+                <div class="reminder-config" style="margin-bottom:0;">
+                    <div class="reminder-row">
+                        <button type="button" class="more-section-open" onclick="switchView('requests')">
+                            <span class="ic" data-icon="requests" data-icon-vector aria-hidden="true"></span>
+                            <span><span class="reminder-label">Reportes y Solicitudes</span><span class="reminder-hint" id="more-section-requests-hint">Toca para abrir</span></span>
+                        </button>
+                        <label class="toggle-switch" aria-label="Reportes en la barra">
+                            <input type="checkbox" id="more-section-requests-toggle" onchange="setNavSection('requests', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="reminder-row">
+                        <button type="button" class="more-section-open" onclick="switchView('comida')">
+                            <span class="ic" data-icon="food" data-icon-vector aria-hidden="true"></span>
+                            <span><span class="reminder-label">Comida</span><span class="reminder-hint" id="more-section-comida-hint">Toca para abrir</span></span>
+                        </button>
+                        <label class="toggle-switch" aria-label="Comida en la barra">
+                            <input type="checkbox" id="more-section-comida-toggle" onchange="setNavSection('comida', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="reminder-hint" style="padding:8px 4px 0;">El interruptor elige cuál de las dos ocupa el espacio de la barra. La otra se abre desde aquí.</div>
             </div>
+            <footer class="settings-home-update">
+                <button type="button" class="settings-category" id="btn-settings-update" onclick="window.MiniUpdates.check()">
+                    <span class="ic" data-icon="refresh" data-icon-vector aria-hidden="true"></span><span class="settings-category-copy"><strong>Actualizar</strong><small>Buscar una nueva versión</small></span><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span>
+                </button>
+                <div class="app-version">
+                    <div>Mini versión <span id="mini-version" data-app-version>—</span></div>
+                    <div>Actualizado: <span id="mini-build-date">—</span></div>
+                </div>
+            </footer>
         </div>
-
-        <div class="dashboard-panel" style="padding-top:0;">
-
-            <!-- PESTAÑA 1: AJUSTES -->
-            <div id="more-tab-settings-panel">
-                <!-- SECCIÓN: SECCIONES DE LA BARRA (Reportes / Comida) -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="more"></span> Secciones
-                    </div>
-                    <div class="reminder-config" style="margin-bottom:0;">
-                        <div class="reminder-row">
-                            <button type="button" class="more-section-open" onclick="switchView('requests')">
-                                <span class="ic" data-icon="requests"></span>
-                                <span><span class="reminder-label">Reportes y Solicitudes</span><span class="reminder-hint" id="more-section-requests-hint">Toca para abrir</span></span>
-                            </button>
-                            <label class="toggle-switch" aria-label="Reportes en la barra">
-                                <input type="checkbox" id="more-section-requests-toggle" onchange="setNavSection('requests', this.checked)">
-                                <span class="toggle-slider"></span>
-                            </label>
+        <div id="settings-detail" class="settings-detail" aria-labelledby="settings-title" hidden>
+            <header class="settings-detail-header">
+                <button type="button" id="settings-back" class="settings-back"><span class="ic" data-icon="chevronLeft" data-icon-vector aria-hidden="true"></span> Atrás</button>
+                <h2 id="settings-title"></h2>
+            </header>
+            <section data-settings-panel="attendance" hidden>
+                <div class="reminder-config" style="margin-bottom:12px;">
+                    <div class="reminder-row">
+                        <div>
+                            <div class="reminder-label">Recordatorio diario</div>
+                            <div class="reminder-hint" id="reminder-status">Desactivado</div>
                         </div>
-                        <div class="reminder-row">
-                            <button type="button" class="more-section-open" onclick="switchView('comida')">
-                                <span class="ic" data-icon="food"></span>
-                                <span><span class="reminder-label">Comida</span><span class="reminder-hint" id="more-section-comida-hint">Toca para abrir</span></span>
-                            </button>
-                            <label class="toggle-switch" aria-label="Comida en la barra">
-                                <input type="checkbox" id="more-section-comida-toggle" onchange="setNavSection('comida', this.checked)">
-                                <span class="toggle-slider"></span>
-                            </label>
+                        <label class="toggle-switch" aria-label="Recordatorio diario">
+                            <input type="checkbox" id="reminder-toggle" onchange="toggleReminder(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="reminder-row" id="reminder-time-row" style="display:none;">
+                        <div>
+                            <div class="reminder-label">Hora del recordatorio</div>
+                            <div class="reminder-hint">Aviso local: solo suena con la app abierta</div>
                         </div>
-                    </div>
-                    <div class="reminder-hint" style="padding:8px 4px 0;">El interruptor elige cuál de las dos ocupa el espacio de la barra. La otra se abre desde aquí.</div>
-                </div>
-
-                <!-- SECCIÓN: HERRAMIENTAS Y REPORTES -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="reports"></span> Herramientas y Reportes
-                    </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option" onclick="switchView('reports')">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="reports"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Reportes de asistencia</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Generar reporte en PDF o Excel</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openModal('theme-menu')">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="palette"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Apariencia</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Tema de color e íconos</div>
-                            </div>
-                        </button>
+                        <input type="time" id="reminder-time" class="time-input" aria-label="Hora del recordatorio" value="09:00"
+                            onchange="updateReminderTime(this.value)">
                     </div>
                 </div>
-
-                <!-- SECCIÓN: SISTEMA Y AJUSTES -->
-                <div class="settings-section" style="margin-bottom:0;">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="settings"></span> Sistema y Notificaciones
+            </section>
+            <section data-settings-panel="backups" hidden>
+                <button type="button" class="export-option" id="btn-download-backup" onclick="downloadJSON()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="backup" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-color);">Respaldo completo (JSON)</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Incluye empleados, asistencia, obras, solicitudes, ajustes y Comida</div>
                     </div>
-                    <div class="reminder-config" style="margin-bottom:12px;">
-                        <div class="reminder-row">
-                            <div>
-                                <div class="reminder-label">Recordatorio diario</div>
-                                <div class="reminder-hint" id="reminder-status">Desactivado</div>
-                            </div>
-                            <label class="toggle-switch">
-                                <input type="checkbox" id="reminder-toggle" onchange="toggleReminder(this.checked)">
-                                <span class="toggle-slider"></span>
-                            </label>
-                        </div>
-                        <div class="reminder-row" id="reminder-time-row" style="display:none;">
-                            <div>
-                                <div class="reminder-label">Hora del recordatorio</div>
-                                <div class="reminder-hint">Aviso local: solo suena con la app abierta</div>
-                            </div>
-                            <input type="time" id="reminder-time" class="time-input" value="09:00"
-                                onchange="updateReminderTime(this.value)">
-                        </div>
+                </button>
+                <button type="button" class="export-option" id="btn-archive-months" onclick="openArchiveModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="package" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-color);">Archivar meses antiguos</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Guarda los meses viejos en un archivo y libera espacio</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option" id="btn-install-pwa" onclick="installPWA()"
-                            style="opacity:0.4; cursor:not-allowed;">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="install"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);" id="install-pwa-label">Instalar App</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="install-pwa-hint">Verificando disponibilidad...</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-tutorials" onclick="openTutorials()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="play"></span></span>
-                            <div>
-                                <div style="font-weight: 600;">Tutoriales</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Videos cortos: marcar asistencia, agregar empleados, archivar meses</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-free-storage" onclick="freeStorageSpace()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="trash"></span></span>
-                            <div>
-                                <div style="font-weight: 600;">Liberar espacio</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="storage-usage-hint">Borra copias duplicadas sin tocar tu asistencia</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-storage-mode" onclick="toggleStorageMode()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="backup"></span></span>
-                            <div>
-                                <div style="font-weight: 600;" id="storage-mode-title">Dónde se guardan los datos</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="storage-mode-hint">Revisando…</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="window.MiniUpdates.check()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="refresh"></span></span>
-                            <div>
-                                <div style="font-weight: 600;">Buscar actualizaciones</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Revisa las novedades antes de actualizar</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" onclick="openImportBackupModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="restore" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Restaurar respaldo (JSON)</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Restaurar desde archivo .json o texto pegado</div>
                     </div>
-                    <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.showNews()">Novedades</button>
-                    <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.repair()">Reparar interfaz</button>
-                    <p id="app-update-status" role="status" aria-live="polite"></p>
-                    <div class="app-version" style="margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.6;">
-                        <div>Mini versión <span id="mini-version" data-app-version>—</span></div>
-                        <div>Actualizado: <span id="mini-build-date">—</span></div>
+                </button>
+            </section>
+            <section data-settings-panel="employees" hidden>
+                <button type="button" class="export-option" onclick="openImportEmployeesModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="employees" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Importar / Actualizar empleados (JSON)</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Actualizar existentes (preserva asistencias) o reemplazar</div>
                     </div>
-                </div>
-            </div>
-
-            <!-- PESTAÑA 2: GESTIÓN DE DATOS -->
-            <div id="more-tab-data-panel" class="hidden">
-                <!-- SECCIÓN: TRANSFERENCIAS P2P -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="share"></span> Conexiones
+                </button>
+                <button type="button" class="export-option" id="btn-sheet-import" onclick="openSheetImportModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="weekly" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Importar planilla de días</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Pegar la tabla de Excel o Sheets y actualizar días de empleados existentes</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" id="connections-open" class="export-option" onclick="openP2PTransferModal()">
-                            <span style="font-size: 24px;" aria-hidden="true"><span class="ic" data-icon="link" data-icon-vector></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">SA ↔ Mini</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Internet con Google o conexión directa con código y QR</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" id="btn-sheet-export" onclick="openSheetExportModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="copy" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Exportar planilla de días</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Copiar la tabla de días (jornadas) para pegarla en Excel o Sheets</div>
                     </div>
-                </div>
-
-                <!-- SECCIÓN: DATOS Y RESPALDOS -->
-                <div class="settings-section">
-                    <div class="settings-section-title">
-                        <span class="ic" data-icon="backup"></span> Respaldos e Importación
+                </button>
+                <button type="button" class="export-option" onclick="openDraftImportModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="addMany" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Agregar varios / Foto OCR</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Crear empleados a mano o escanear con cámara</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option" id="btn-download-backup" onclick="downloadJSON()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="backup"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Respaldo completo (JSON)</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Incluye empleados, asistencia, obras, solicitudes, ajustes y Comida</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-archive-months" onclick="openArchiveModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="package"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--text-color);">Archivar meses antiguos</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Guarda los meses viejos en un archivo y libera espacio</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openImportBackupModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="restore"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Restaurar respaldo (JSON)</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Restaurar desde archivo .json o texto pegado</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openImportEmployeesModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="employees"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Importar / Actualizar empleados (JSON)</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Actualizar existentes (preserva asistencias) o reemplazar</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-sheet-import" onclick="openSheetImportModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="weekly"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Importar planilla de días</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Pegar la tabla de Excel o Sheets y actualizar días de empleados existentes</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-sheet-export" onclick="openSheetExportModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="copy"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Exportar planilla de días</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Copiar la tabla de días (jornadas) para pegarla en Excel o Sheets</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openDraftImportModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="addMany"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Agregar varios / Foto OCR</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Crear empleados a mano o escanear con cámara</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openCopyClipboardModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="copy"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Copiar al portapapeles</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Copiar JSON simple de empleados o con 30 días de asistencia</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" onclick="openWorkContextsModal()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="hardHat"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Obras y Cuadrillas locales</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Crear y organizar grupos locales de trabajo</div>
-                            </div>
-                        </button>
-                        <button type="button" class="export-option" id="btn-undo-import" onclick="undoLastImport()" style="display:none;">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="refresh"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--accent-color);">Deshacer última importación</div>
-                                <div style="font-size: 12px; color: var(--text-muted);" id="undo-import-hint">Revertir el último lote importado</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" onclick="openCopyClipboardModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="copy" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Copiar al portapapeles</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Copiar JSON simple de empleados o con 30 días de asistencia</div>
                     </div>
-                </div>
-
-                <!-- SECCIÓN: ZONA DE PELIGRO -->
-                <div class="settings-section" style="margin-bottom:0;">
-                    <div class="settings-section-title" style="color:var(--danger-color);">
-                        <span class="ic" data-icon="warning"></span> Zona de Peligro
+                </button>
+                <button type="button" class="export-option" onclick="openWorkContextsModal()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="hardHat" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Obras y Cuadrillas locales</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Crear y organizar grupos locales de trabajo</div>
                     </div>
-                    <div class="export-options">
-                        <button type="button" class="export-option export-option-danger" onclick="clearAllData()">
-                            <span style="font-size: 24px;"><span class="ic" data-icon="trash"></span></span>
-                            <div>
-                                <div style="font-weight: 600; color: var(--danger-color);">Borrar todos los datos</div>
-                                <div style="font-size: 12px; color: var(--text-muted);">Elimina permanentemente empleados, asistencias y solicitudes</div>
-                            </div>
-                        </button>
+                </button>
+                <button type="button" class="export-option" id="btn-undo-import" onclick="undoLastImport()" style="display:none;">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="refresh" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--accent-color);">Deshacer última importación</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="undo-import-hint">Revertir el último lote importado</div>
                     </div>
-                </div>
-            </div>
-
+                </button>
+            </section>
+            <section data-settings-panel="storage" hidden>
+                <button type="button" class="export-option" id="btn-free-storage" onclick="freeStorageSpace()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="trash" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600;">Liberar espacio</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="storage-usage-hint">Borra copias duplicadas sin tocar tu asistencia</div>
+                    </div>
+                </button>
+                <button type="button" class="export-option" id="btn-storage-mode" onclick="toggleStorageMode()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="backup" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600;" id="storage-mode-title">Dónde se guardan los datos</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="storage-mode-hint">Revisando…</div>
+                    </div>
+                </button>
+                <h3 class="settings-danger-title">Zona de peligro</h3>
+                <button type="button" class="export-option export-option-danger" onclick="clearAllData()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="trash" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--danger-color);">Borrar todos los datos</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Elimina permanentemente empleados, asistencias y solicitudes</div>
+                    </div>
+                </button>
+            </section>
+            <section data-settings-panel="help" hidden>
+                <button type="button" class="export-option" id="btn-install-pwa" onclick="installPWA()"
+                    style="opacity:0.4; cursor:not-allowed;">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="install" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-color);" id="install-pwa-label">Instalar App</div>
+                        <div style="font-size: 12px; color: var(--text-muted);" id="install-pwa-hint">Verificando disponibilidad...</div>
+                    </div>
+                </button>
+                <button type="button" class="export-option" id="btn-tutorials" onclick="openTutorials()">
+                    <span style="font-size: 24px;"><span class="ic" data-icon="play" data-icon-vector aria-hidden="true"></span></span>
+                    <div>
+                        <div style="font-weight: 600;">Tutoriales</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">Videos cortos: marcar asistencia, agregar empleados, archivar meses</div>
+                    </div>
+                </button>
+                <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.showNews()">Novedades</button>
+                <button type="button" class="btn-full btn-secondary" onclick="window.MiniUpdates.repair()">Reparar interfaz</button>
+            </section>
         </div>
+        <p id="app-update-status" role="status" aria-live="polite"></p>
     </div>
 
     <!-- MODAL GESTIONAR OBRAS Y CUADRILLAS -->
@@ -3471,24 +3444,59 @@
         </div>
     </div>
 
-    <!-- VISTA REPORTE DE ASISTENCIA -->
+    <!-- Selected attendance snapshot: preview and existing file actions share one scope. -->
     <div id="reports-view" class="hidden">
-        <div class="dashboard-panel">
-            <div class="modal-subtitle" id="report-msg" style="text-align:center;margin-bottom:18px;">Elegí el rango de fechas</div>
-            <div style="margin-bottom:12px;">
-                <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Desde</label>
-                <input type="text" id="report-from" class="search-input" readonly onclick="openReportDatePicker('report-from')" placeholder="Elegir fecha" style="cursor:pointer;">
+        <div class="report-panel">
+            <div class="report-period">
+                <label for="report-from">Desde<input type="text" id="report-from" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-from')" placeholder="dd-mm-aaaa"></label>
+                <label for="report-to">Hasta<input type="text" id="report-to" class="search-input" readonly aria-haspopup="dialog" aria-controls="modal-date-jump" title="Abrir calendario, dd-mm-aaaa" onclick="openReportDatePicker('report-to')" placeholder="dd-mm-aaaa"></label>
             </div>
-            <div style="margin-bottom:12px;">
-                <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Hasta</label>
-                <input type="text" id="report-to" class="search-input" readonly onclick="openReportDatePicker('report-to')" placeholder="Elegir fecha" style="cursor:pointer;">
+            <label class="report-hours">Horas de un día completo<input type="number" id="report-expected" class="search-input" value="8" min="1" step="0.5"></label>
+            <p id="report-msg" role="status" aria-live="polite"></p>
+            <button type="button" id="report-repair" class="btn-full btn-secondary" hidden onclick="window.MiniUpdates.check()">Renovar aplicación</button>
+            <button type="button" id="report-review" hidden>Confirmar selección disponible</button>
+            <details id="report-preview" class="report-preview">
+                <summary>Vista previa</summary>
+            <div class="report-view-modes" role="group" aria-label="Vista del reporte">
+                <button type="button" data-report-mode="summary" aria-pressed="true">Resumen</button>
+                <button type="button" data-report-mode="week" aria-pressed="false">Semana</button>
             </div>
-            <div style="margin-bottom:18px;">
-                <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">Horas de un día completo</label>
-                <input type="number" id="report-expected" class="search-input" value="8" min="1" step="0.5">
+                <div id="report-week-nav" class="report-week-nav" hidden><button type="button" id="report-week-prev" aria-label="Semana anterior"><span class="ic" data-icon="chevronLeft" data-icon-vector aria-hidden="true"></span></button><span id="report-week-label"></span><button type="button" id="report-week-next" aria-label="Semana siguiente"><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span></button></div>
+                <div id="report-scroll" role="region" aria-label="Tabla de asistencia desplazable" tabindex="0"><div id="report-table"></div></div>
+                <div id="report-scroll-controls" class="report-scroll-controls" hidden><button type="button" id="report-scroll-left" aria-label="Desplazar a la izquierda"><span class="ic" data-icon="chevronLeft" data-icon-vector aria-hidden="true"></span></button><button type="button" id="report-scroll-right" aria-label="Desplazar a la derecha"><span class="ic" data-icon="chevronRight" data-icon-vector aria-hidden="true"></span></button></div>
+                <p id="report-period-total"></p><p id="report-scope"></p>
+            </details>
+            <details id="report-options" class="report-options">
+                <summary>Opciones del reporte</summary>
+            <div id="report-people" class="report-people">
+                <p id="report-person-summary">Personas</p>
+                <div class="report-person-actions"><button type="button" id="report-select-all">Seleccionar todas</button><button type="button" id="report-select-none">Ninguna</button></div>
+                <div id="report-people-list"></div>
             </div>
-            <button type="button" class="btn-full btn-primary" id="btn-report-pdf">Generar PDF</button>
-            <button type="button" class="btn-full btn-primary" id="btn-report-excel">Generar Excel</button>
+            <div class="report-controls-row">
+                <label>Nombre<select id="report-name-mode" class="search-input"><option value="full">Completo</option><option value="first">Primer nombre</option><option value="initials">Iniciales</option></select></label>
+                <label id="report-density-field" hidden>Ancho de días<select id="report-density" class="search-input"><option value="36">Compacto · 36 px</option><option value="48">Cómodo · 48 px</option></select></label>
+            </div>
+                <div class="report-legend"><span>1 · Día completo</span><span>Menos de 1 · Jornada parcial</span><span>Más de 1 · Jornada extra</span><span>— · Sin registro</span></div>
+            </details>
+            <div class="report-actions" role="group" aria-label="Formato del reporte">
+                <button type="button" id="btn-report-pdf"><svg class="report-file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#cf252e" d="M6 1h8.5L21 7.5V20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z"/><path fill="#fa757b" d="M14.5 1 21 7.5h-6.5Z"/><path fill="none" stroke="#fff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="M6.5 17v-5h1.4a1.2 1.2 0 0 1 0 2.4H6.5m4.6 2.6v-5h.8a2.5 2.5 0 0 1 0 5h-.8Zm4.7 0v-5h2.5m-2.5 2.3h2"/></svg>PDF</button>
+                <button type="button" id="btn-report-excel"><svg class="report-file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="4" width="14" height="16" rx="2" fill="#21a35d"/><path d="M12 9.4h10m-10 5.2h10m-5 5.4V4" fill="none" stroke="#dcfce8" stroke-width="1.25"/><path fill="#137c44" d="M3 4.8 12 2.5a1.3 1.3 0 0 1 1.6 1.3v16.4a1.3 1.3 0 0 1-1.6 1.3l-9-2.3A1.3 1.3 0 0 1 2 18V6a1.3 1.3 0 0 1 1-1.2Z"/><path d="m5.5 8.8 5 6.4m0-6.4-5 6.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>Excel</button>
+                <button type="button" id="btn-report-csv"><svg class="report-file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#205bd0" d="M6 1h8.5L21 7.5V20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z"/><path fill="#79a9ff" d="M14.5 1 21 7.5h-6.5Z"/><path fill="none" stroke="#e7f1ff" stroke-width="1.15" stroke-linecap="round" d="M7 9.5h2m4 0h3M7 12h2m4 0h3m-4.8-2.3-.45.9m.45 1.6-.45.9"/><path fill="none" stroke="#fff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" d="M9.2 15.8a1.6 1.6 0 0 0-2.4 1.5v.8a1.6 1.6 0 0 0 2.4 1.5m4.2-3.8h-1.6a1 1 0 1 0 0 2h.7a1 1 0 1 1 0 2h-1.6m4-4 1.3 4 1.4-4"/></svg>CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal big" id="modal-report-whatsapp" role="dialog" aria-modal="true" aria-labelledby="report-file-title" aria-describedby="report-file-scope report-file-message">
+        <div class="modal-content report-file-panel">
+            <div class="modal-handle"></div>
+            <div class="modal-header"><div class="modal-title" id="report-file-title">Acciones del archivo</div></div>
+            <p id="report-file-scope"></p>
+            <p id="report-file-name"></p><p id="report-file-message" role="status" aria-live="polite"></p>
+            <button type="button" id="report-file-download" data-report-file-action class="btn-full btn-primary" disabled>Descargar</button>
+            <button type="button" id="report-file-share" data-report-file-action class="btn-full btn-secondary" disabled>Compartir</button>
+            <button type="button" id="report-file-whatsapp" data-report-file-action class="btn-full report-whatsapp" disabled><img src="./vendor/whatsapp-official-logo.png" alt="" width="24" height="24">Compartir por WhatsApp</button>
+            <button type="button" id="report-file-close" class="btn-full btn-secondary">Cerrar</button>
         </div>
     </div>
 
@@ -3679,7 +3687,7 @@
     </div>
 
     <!-- Toasts (reemplazan alert() informativos) -->
-    <div id="toast-container"></div>
+    <div id="toast-container" role="status" aria-live="polite"></div>
 
     <!-- BARRA DE NAVEGACION INFERIOR -->
     <nav class="bottom-nav">
@@ -3813,6 +3821,9 @@
     <script src="./employee-number-modal.js"></script>
     <script src="./draft-import.js"></script>
     <script src="./attendance-report.js"></script>
+    <script src="./attendance-report-ui.js"></script>
+    <script src="./attendance-report-csv.js"></script>
+    <script src="./attendance-report-files.js"></script>
     <script src="./local-db.js"></script>
     <script src="./mini-sa-envelope.js"></script>
     <script src="./roster-package.js"></script>
@@ -3838,6 +3849,7 @@
     <script src="./p2p-backup-bridge.js"></script>
     <script src="./vendor/qrcode.js"></script>
     <script src="./back-navigation.js"></script>
+    <script src="./report-navigation.js"></script>
     <script src="./mini-welcome.js"></script>
     <script src="./employee-proposal.js"></script>
     <script src="./employee-proposal-sender.js"></script>
@@ -3862,6 +3874,7 @@
     <script src="./update-feedback.js"></script>
     <script src="./app-shell-refresh.js"></script>
     <script src="./app-updates.js"></script>
+    <script src="./settings-menu.js"></script>
     <script src="./comida-ledger.js"></script>
     <script src="./comida-store.js"></script>
     <script src="./comida-repository.js"></script>
@@ -3881,6 +3894,8 @@
         let editingRequestTemplateId = null;
         let currentFilter = 'all';
         let currentView = 'attendance';
+        let reportPreview = null;
+        const reportNavigation = window.ReportNavigation?.mount({ document, showView: switchView, renderIcons: applyIcons });
         let selectedDate = window.LocalDate.toLocalDateKey();
         let currentWeekStart = new Date();
         let selectedUserId = null;
@@ -3893,7 +3908,6 @@
         let pendingEmployeeConflict = null;
         let draftSession = null;
         let pendingDraftConflict = null;
-        let moreTab = 'settings';
         let isBulkMode = false;
         const bulkSelection = window.BulkEmployeeOperations.createBulkSelectionManager();
 
@@ -3912,6 +3926,7 @@
             rules: window.EmployeeNumberRules,
             onSnapshotChanged: (nextUsers) => {
                 users = nextUsers;
+                if (currentView === 'reports') reportPreview?.refresh();
             }
         });
         // Storage v2: starts on localStorage, switches to IndexedDB in bootStorage().
@@ -3922,6 +3937,7 @@
             storage: attendanceStorage,
             onSnapshotChanged: (nextAttendance) => {
                 attendanceData = nextAttendance;
+                if (currentView === 'reports') reportPreview?.refresh();
             }
         });
         const attendanceCoordinator = window.AttendanceCoordinator.createAttendanceCoordinator({
@@ -3941,6 +3957,7 @@
                 if (typeof renderList === 'function') renderList();
                 if (typeof renderEmployeesList === 'function') renderEmployeesList();
                 if (typeof updateDashboard === 'function') updateDashboard();
+                if (currentView === 'reports') reportPreview?.refresh();
             }
         });
         window.workContextManager = workContextManager;
@@ -5569,7 +5586,7 @@
             'modal-quick-actions', 'modal-hours', 'theme-menu',
             'modal-request-create', 'modal-request-answering', 'modal-request-review',
             'modal-work-contexts', 'modal-archive-months', 'modal-sheet-import', 'modal-sheet-export', 'modal-storage-help', 'modal-tutorials',
-            'comida-sheet'
+            'comida-sheet', 'modal-report-whatsapp'
         ]);
         let activeBigModal = null;
 
@@ -5581,6 +5598,7 @@
             }
             const el = document.getElementById(id);
             if (!el) return;
+            if (currentView === 'reports') reportPreview?.rememberFocus(document.activeElement);
             if (BIG_MODALS.has(id)) {
                 closeAddMenu();
                 if (activeBigModal && activeBigModal !== id) closeModal(activeBigModal);
@@ -5594,6 +5612,8 @@
         }
 
         function closeModal(id) {
+            const wasOpen = document.getElementById(id)?.classList.contains('active');
+            if (id === 'modal-report-whatsapp') reportFileHandoff?.close();
             window.MiniUpdates?.onModalClosed(id);
             if (id === 'firebase-link-modal' && document.getElementById('mini-p2p-transfer-modal')) { window.closeP2PTransferModal(); return; }
             if (id === 'firebase-link-modal' && window.miniFirebaseLinkView && !window.miniFirebaseLinkView.close()) return;
@@ -5613,10 +5633,13 @@
             if (id === 'employee-number-conflict-modal' || id === 'modal-draft-import') {
                 pendingDraftConflict = null;
             }
+            if (wasOpen && currentView === 'more' && !topmostModal()) settingsMenu.restoreFocus();
+            if (wasOpen && currentView === 'reports' && !topmostModal()) reportPreview?.restoreFocus();
         }
 
         // The center + is contextual: closes the open big modal, else toggles the add sheet.
         function handleNavFab() {
+            if (currentView === 'reports' && reportNavigation) { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
             if (activeBigModal === 'comida-sheet') { window.ComidaUI.closeSheet(); return; }
             if (activeBigModal) { closeModal(activeBigModal); return; }
             if (currentView === 'comida') { window.ComidaUI.openAdd(); return; }
@@ -5654,6 +5677,8 @@
             if (document.body.classList.contains('add-menu-open')) return closeAddMenu;
             const open = document.querySelector('.modal.active');
             if (open) return () => closeModal(open.id);
+            if (currentView === 'more' && settingsMenu.current()) return () => settingsMenu.back();
+            if (currentView === 'reports' && reportNavigation) return reportNavigation.close;
             if (currentView !== 'attendance') return () => switchView('attendance');
             return null;
         }
@@ -5690,7 +5715,9 @@
                 if (activeBigModal) { closeModal(activeBigModal); return; }
                 if (document.body.classList.contains('add-menu-open')) { closeAddMenu(); return; }
                 const open = document.querySelector('.modal.active');
-                if (open) closeModal(open.id);
+                if (open) { closeModal(open.id); return; }
+                if (currentView === 'reports' && reportNavigation) { const close = resolveBackLayer(); if (typeof close === 'function') close(); return; }
+                if (currentView === 'more') settingsMenu.back();
                 return;
             }
 
@@ -6114,189 +6141,79 @@
             return window.XLSX;
         }
 
+        function setReportDate(fieldId, value) {
+            const iso = AttendanceReport.parseReportDate(value);
+            document.getElementById(fieldId).value = AttendanceReport.formatReportDate(iso);
+            return iso;
+        }
+
+        function readReportDate(fieldId) {
+            return setReportDate(fieldId, document.getElementById(fieldId).value);
+        }
+
+        const reportFileApi = window.AttendanceReportFiles;
+        const reportFilesAvailable = ['mount', 'fileFromBlob', 'buildPdfFile', 'buildExcelFile']
+            .every(method => typeof reportFileApi?.[method] === 'function');
+        reportPreview = window.AttendanceReportUI?.mount({
+            root: document.getElementById('reports-view'), model: window.AttendanceReport,
+            exportsAvailable: reportFilesAvailable,
+            getData: () => {
+                const activeId = workContextManager.getActiveId();
+                const context = workContextManager.getActive();
+                return { users, attendance: attendanceData, workContext: context,
+                    contextMissing: !!activeId && !context };
+            }
+        });
+
+        const reportFileHandoff = reportFilesAvailable ? reportFileApi.mount({
+            document,
+            getSnapshot: () => {
+                const params = readReportParams();
+                if (params.error) document.getElementById('report-msg').textContent = params.error;
+                return params.report || null;
+            },
+            generateFile: async (snapshot, format) => {
+                if (format === 'csv') return reportFileApi.fileFromBlob(new Blob([window.AttendanceReportCsv.buildCsv(snapshot)]), snapshot, 'csv');
+                if (format === 'pdf') return reportFileApi.buildPdfFile(snapshot, await loadJsPDF());
+                return reportFileApi.buildExcelFile(snapshot, await loadXLSX());
+            },
+            open: () => openModal('modal-report-whatsapp'), close: () => closeModal('modal-report-whatsapp')
+        }) : null;
+
         function enterReportsView() {
+            if (!reportPreview) {
+                document.getElementById('report-msg').textContent = 'No se pudo cargar la vista previa. Renueva la aplicación.';
+                document.getElementById('report-repair').hidden = false;
+                for (const id of ['report-from', 'report-to', 'report-expected', 'btn-report-pdf', 'btn-report-excel', 'btn-report-csv']) {
+                    document.getElementById(id).disabled = true;
+                }
+                return;
+            }
             const today = new Date();
             const first = new Date(today.getFullYear(), today.getMonth(), 1);
-            const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            document.getElementById('report-from').value = fmt(first);
-            document.getElementById('report-to').value = fmt(today);
-            document.getElementById('report-expected').value = localStorage.getItem('expectedHoursPerDay') || '8';
-            document.getElementById('report-msg').textContent = 'Elegí el rango de fechas';
+            reportPreview.enter({ from: window.LocalDate.toLocalDateKey(first), to: window.LocalDate.toLocalDateKey(today),
+                expectedHours: Number(localStorage.getItem('expectedHoursPerDay')) || 8 });
         }
 
         function readReportParams() {
-            const from = document.getElementById('report-from').value;
-            const to = document.getElementById('report-to').value;
-            const expected = parseFloat(document.getElementById('report-expected').value) || 8;
+            if (!reportPreview) return { error: 'No se pudo cargar la vista previa. Renueva la aplicación.' };
+            const from = readReportDate('report-from');
+            const to = readReportDate('report-to');
             if (!from || !to) return { error: 'Elegí ambas fechas' };
             if (from > to) return { error: '"Desde" es posterior a "Hasta"' };
             if (AttendanceReport.rangeDays(from, to) > REPORT_MAX_DAYS) return { error: 'Máximo 3 meses (92 días)' };
             if (!users.length) return { error: 'No hay empleados cargados' };
-            saveLocalSetting('expectedHoursPerDay', String(expected));
-            return { from, to, expected };
-        }
-
-        function reportSummarySheet(XLSX, report) {
-            const aoa = [['Número', 'Nombre', 'Posición', 'Días pres.', 'Horas totales', 'Horas extra', 'Ratio total']];
-            report.rows.forEach(r => aoa.push([
-                r.employee.number, r.employee.name, r.employee.position || '',
-                r.daysPresent, r.totalHours, r.overtimeHours, r.totalRatio
-            ]));
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!cols'] = [{ wch: 8 }, { wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 13 }, { wch: 11 }, { wch: 11 }];
-            const range = XLSX.utils.decode_range(ws['!ref']);
-            for (let C = 0; C <= range.e.c; C++) {
-                const addr = XLSX.utils.encode_cell({ r: 0, c: C });
-                if (ws[addr]) ws[addr].s = { font: { bold: true } };
-            }
-            return ws;
-        }
-
-        function reportDetailSheet(XLSX, days, rows, valueKey) {
-            const aoa = [];
-            aoa.push(['', ...days.map(d => d.weekdayLabel), '']);
-            aoa.push(['Empleado', ...days.map(d => d.dateLabel), 'Total']);
-            rows.forEach(r => {
-                const vals = r[valueKey].map(v => (v == null ? '' : v));
-                const total = valueKey === 'hours' ? r.totalHours : r.totalRatio;
-                aoa.push([r.employee.name, ...vals, total]);
-            });
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!cols'] = [{ wch: 18 }, ...days.map(() => ({ wch: 5 })), { wch: 8 }];
-            const range = XLSX.utils.decode_range(ws['!ref']);
-            for (let R = 0; R <= range.e.r; R++) {
-                for (let C = 0; C <= range.e.c; C++) {
-                    const addr = XLSX.utils.encode_cell({ r: R, c: C });
-                    const cell = ws[addr];
-                    if (!cell) continue;
-                    const dayIdx = C - 1;
-                    const isSun = dayIdx >= 0 && dayIdx < days.length && days[dayIdx].isSunday;
-                    const st = {};
-                    if (R < 2) { st.font = { bold: true }; st.alignment = { horizontal: 'center' }; }
-                    if (isSun) st.fill = { fgColor: { rgb: 'FFD9C9' } };
-                    if (st.font || st.fill) cell.s = st;
-                }
-            }
-            return ws;
-        }
-
-        async function shareOrDownload(blob, filename, mime) {
-            const file = new File([blob], filename, { type: mime });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                try { await navigator.share({ files: [file], title: filename }); return 'shared'; }
-                catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
-            }
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-            return 'downloaded';
-        }
-
-        async function generateExcelReport() {
-            const p = readReportParams();
-            const msg = document.getElementById('report-msg');
-            if (p.error) { msg.textContent = p.error; return; }
-            showOcrLoading('Generando Excel...');
-            try {
-                const XLSX = await loadXLSX();
-                const report = AttendanceReport.buildAttendanceReport(users, attendanceData, p.from, p.to, p.expected);
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, reportSummarySheet(XLSX, report), 'Resumen');
-                XLSX.utils.book_append_sheet(wb, reportDetailSheet(XLSX, report.days, report.rows, 'hours'), 'Detalle Horas');
-                XLSX.utils.book_append_sheet(wb, reportDetailSheet(XLSX, report.days, report.rows, 'ratio'), 'Detalle Ratio');
-                const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-                const res = await shareOrDownload(blob, 'asistencia_' + p.from + '_a_' + p.to + '.xlsx', blob.type);
-                msg.textContent = res === 'shared' ? 'Compartido ✓' : res === 'cancelled' ? 'Cancelado' : 'Descargado ✓';
-            } catch (err) {
-                msg.textContent = 'Error: ' + err.message;
-            } finally {
-                hideOcrLoading();
-            }
+            reportPreview.refresh();
+            const report = reportPreview.getSnapshot();
+            if (!report) return { error: document.getElementById('report-msg').textContent };
+            saveLocalSetting('expectedHoursPerDay', String(report.expectedHours));
+            return { from, to, expected: report.expectedHours, report };
         }
 
         async function loadJsPDF() {
             if (!window.jspdf || !window.jspdf.jsPDF) await loadScript('./vendor/jspdf.umd.min.js');
             await loadScript('./vendor/jspdf.plugin.autotable.min.js');
             return window.jspdf.jsPDF;
-        }
-
-        function stripAccents(s) {
-            return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
-        }
-
-        async function generatePdfReport() {
-            const p = readReportParams();
-            const msg = document.getElementById('report-msg');
-            if (p.error) { msg.textContent = p.error; return; }
-            showOcrLoading('Generando PDF...');
-            try {
-                const JsPDF = await loadJsPDF();
-                const report = AttendanceReport.buildAttendanceReport(users, attendanceData, p.from, p.to, p.expected);
-                const doc = new JsPDF({ orientation: 'landscape', format: 'a4' });
-                const sunFill = [255, 217, 201];
-
-                doc.setFontSize(14);
-                doc.text('Reporte de asistencia', 14, 14);
-                doc.setFontSize(10);
-                doc.text(p.from + '  a  ' + p.to + '   (dia completo = ' + p.expected + 'h)', 14, 20);
-
-                doc.autoTable({
-                    startY: 25,
-                    head: [['Numero', 'Nombre', 'Posicion', 'Dias', 'Horas', 'Extra', 'Ratio']],
-                    body: report.rows.map(r => [
-                        r.employee.number, stripAccents(r.employee.name), stripAccents(r.employee.position || ''),
-                        r.daysPresent, r.totalHours, r.overtimeHours, r.totalRatio
-                    ]),
-                    styles: { fontSize: 9 },
-                    headStyles: { fillColor: [60, 60, 60] }
-                });
-
-                // Detalle de horas, paginado por mes (max 31 columnas-dia por hoja)
-                const months = {};
-                report.days.forEach((d, i) => { const k = d.date.slice(0, 7); (months[k] = months[k] || []).push(i); });
-                Object.keys(months).forEach(monthKey => {
-                    const idxs = months[monthKey];
-                    const sundayCols = new Set();
-                    idxs.forEach((i, pos) => { if (report.days[i].isSunday) sundayCols.add(pos + 1); });
-                    doc.addPage();
-                    doc.setFontSize(12);
-                    doc.text('Detalle de horas - ' + monthKey, 14, 14);
-                    const head = [
-                        ['Empleado', ...idxs.map(i => stripAccents(report.days[i].weekdayLabel)), 'Total'],
-                        ['', ...idxs.map(i => report.days[i].dateLabel), '']
-                    ];
-                    const body = report.rows.map(r => {
-                        const vals = idxs.map(i => (r.hours[i] == null ? '' : r.hours[i]));
-                        const tot = idxs.reduce((s, i) => s + (r.hours[i] || 0), 0);
-                        return [stripAccents(r.employee.name), ...vals, Math.round(tot * 100) / 100];
-                    });
-                    doc.autoTable({
-                        startY: 19,
-                        head: head,
-                        body: body,
-                        styles: { fontSize: 7, cellPadding: 1, halign: 'center' },
-                        columnStyles: { 0: { halign: 'left', cellWidth: 26 } },
-                        headStyles: { fillColor: [60, 60, 60], fontSize: 7 },
-                        didParseCell: (data) => {
-                            if (sundayCols.has(data.column.index)) {
-                                data.cell.styles.fillColor = sunFill;
-                                if (data.section === 'head') data.cell.styles.textColor = [0, 0, 0];
-                            }
-                        }
-                    });
-                });
-
-                const blob = doc.output('blob');
-                const res = await shareOrDownload(blob, 'asistencia_' + p.from + '_a_' + p.to + '.pdf', 'application/pdf');
-                msg.textContent = res === 'shared' ? 'Compartido ✓' : res === 'cancelled' ? 'Cancelado' : 'Descargado ✓';
-            } catch (err) {
-                msg.textContent = 'Error: ' + err.message;
-            } finally {
-                hideOcrLoading();
-            }
         }
 
         function openAddUserModal() {
@@ -6441,10 +6358,10 @@
 
         // Campos "Desde"/"Hasta" del reporte
         function openReportDatePicker(fieldId) {
-            const input = document.getElementById(fieldId);
-            openDatePicker(input.value, (d) => {
-                input.value = d;
-                document.getElementById('report-msg').textContent = 'Elegí el rango de fechas';
+            if (document.getElementById(fieldId).disabled) return;
+            openDatePicker(readReportDate(fieldId), (d) => {
+                setReportDate(fieldId, d);
+                document.getElementById(fieldId).dispatchEvent(new Event('change', { bubbles: true }));
             });
         }
 
@@ -6512,8 +6429,16 @@
             document.getElementById('ocr-photo-input').onchange = handleOcrPhoto;
             document.getElementById('cam-input').onchange = onFabPhotoChosen;
             document.getElementById('gal-input').onchange = onFabPhotoChosen;
-            document.getElementById('btn-report-excel').onclick = generateExcelReport;
-            document.getElementById('btn-report-pdf').onclick = generatePdfReport;
+            ['report-from', 'report-to'].forEach(fieldId => {
+                const input = document.getElementById(fieldId);
+                input.onchange = () => setReportDate(fieldId, input.value);
+                input.onkeydown = (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openReportDatePicker(fieldId);
+                    }
+                };
+            });
             document.addEventListener('keydown', handleModalKeyboard);
 
             document.getElementById('user-form').onsubmit = (e) => {
@@ -6613,7 +6538,9 @@
             window.ComidaUI.setNavSlot(slot);
         }
 
-        function switchView(view) {
+        function switchView(view, invoker = document.activeElement) {
+            reportNavigation?.transition(currentView, view, invoker);
+            if (view !== 'more') settingsMenu.reset();
             closeAddMenu();
             if (activeBigModal) closeModal(activeBigModal);
             NAV_VIEWS.forEach(v => {
@@ -6659,19 +6586,24 @@
             renderRequestsDashboard();
         }
 
-        window.setMoreTab = (tab) => {
-            moreTab = tab;
-            renderStorageMode();
-            document.querySelectorAll('#more-view .view-mode-pills .view-btn').forEach(b => {
-                b.classList.toggle('active', b.id === 'btn-more-tab-' + tab);
-            });
-            const settingsPanel = document.getElementById('more-tab-settings-panel');
-            const dataPanel = document.getElementById('more-tab-data-panel');
-            if (settingsPanel && dataPanel) {
-                settingsPanel.classList.toggle('hidden', tab !== 'settings');
-                dataPanel.classList.toggle('hidden', tab !== 'data');
+        const settingsMenu = window.SettingsMenu.mount({
+            root: document.getElementById('more-view'),
+            refresh: renderStorageMode,
+            safeAccountPhoto: window.ConnectionMenu.safeAccountPhoto,
+            openAccount: async () => {
+                try {
+                    await window.openP2PTransferModal();
+                    window.miniConnectionsMenu?.task('account');
+                } catch (error) {
+                    console.warn('Mini: no se pudo abrir la cuenta.', error);
+                    showToast('No se pudo abrir la cuenta. Vuelve a intentarlo.');
+                }
+            },
+            openDirect: group => {
+                if (group === 'appearance') openModal('theme-menu');
+                else openP2PTransferModal();
             }
-        };
+        });
 
         function setRequestsCategory(cat) {
             requestsCategory = cat;

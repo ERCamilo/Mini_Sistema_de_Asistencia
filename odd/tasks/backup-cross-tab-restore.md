@@ -9,7 +9,7 @@ Checks: node --test focused repository/wiring tests, npm test, browser backup fl
 ## Tasks
 - T1 [S1] inline; complete: reproduce snapshot-before-lock regression, capture undo state within the existing food writer lock, and condition compensation on owning the stored replacement.
 - T2 [S1,S2] delegated checks + independent verifier; complete locally: actual two-tab write/restore interleavings, previous rollback/retry and release tests.
-- T3 [S2] inline; pending: forward-only carry into PR42, sequential upgrade, current-head CI and readiness metadata without merge.
+- T3 [S2] inline; checking: forward-only carry into PR42, sequential upgrade, current-head CI and readiness metadata without merge.
 
 ## Log
 - L1: User "si", accepting the separate concurrency correction after the previous native review rejected its bounded correction for TV-001. The old lineage review-2f355a9e05a52f18 remains terminal escalated; do not recover, reuse, or issue another correction there.
@@ -23,3 +23,8 @@ Checks: node --test focused repository/wiring tests, npm test, browser backup fl
 - Independent verification /tmp/backup-cross-tab-verify.eNeBK6 passed before-lock, after-replacement and while-undo-waits interleavings in real Chromium, including IndexedDB fallback. Rawabsence/byteidentity, no-op updates, failed replacement/compensation/retry and displayed conflict text verified. Added durable ownership-after-wait probe from verifier. No claim of cross-store crash atomicity.
 
 - Final exact unit suite1284pass, zero failures/skips/TODOs after the verifier regression was added. Parent spot focused26pass. New work unit remains unpublished; native candidate review and PR42 carry-forward remain.
+
+- Carried66d50d5 forward into PR42 without source conflicts. Combined exact tests1343unit/107browser/56connections plus installed66d50d5→2.19.3 preservation/offlineCSV1pass. New native review and publication/current-head CI pending. The earlier native lineage remains stopped.
+
+- Native review of66d50d5 required compatibility with update(change,snapshot) and exact previous generic rollback guidance. Bounded correctiond71a0b6 retains both, reserves new text for named ownership conflicts, and is approved. Independent compatibility/error-path probes passed. Exact PR40unit1286/browser63/connections56 all pass.
+- Final combined unit1345/connections56 and installed d71a0b6→2.19.3 proof pass. General full browser suite on this final combined candidate remains106+1 due intermittent startup-poll/orders cases, both passing bounded baseline/candidate diagnostics; no established root cause, no further local full reruns. Remote CI is a separate current-head check.

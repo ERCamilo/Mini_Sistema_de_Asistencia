@@ -118,7 +118,8 @@ test('header button: persistence barrier waits for a controlled pending snapshot
 test('Apariencia: the chosen pair drives the button; two equal themes are refused', async () => {
   const { context, page, errors } = await namedDevice(null);
   try {
-    await page.evaluate(() => { switchView('more'); setMoreTab('settings'); openModal('theme-menu'); });
+    await page.click('#nav-more');
+    await page.click('[data-settings-category="appearance"]');
     await page.selectOption('#quick-theme-a', 'ocean');
     await page.selectOption('#quick-theme-b', 'light');
     await page.evaluate(() => closeModal('theme-menu'));

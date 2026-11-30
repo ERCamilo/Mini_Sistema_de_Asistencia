@@ -80,3 +80,40 @@ test('absent / unrecorded days are null, never counted', () => {
   assert.equal(ana.totalHours, 0);
   assert.equal(ana.daysPresent, 0);
 });
+
+test('calendar helpers retain every requested date across timezone and year boundaries', () => {
+  const { execFileSync } = require('node:child_process');
+  for (const TZ of ['UTC', 'America/New_York', 'Asia/Tokyo', 'Pacific/Apia']) {
+    const output = execFileSync(process.execPath, ['-e', `
+      const report = require(${JSON.stringify(require.resolve('../attendance-report.js'))});
+      console.log(JSON.stringify([
+        report.rangeDays('2026-03-07', '2026-03-10'),
+        report.rangeDays('2026-03-01', '2026-03-31'),
+        report.listDays('2026-03-01', '2026-03-31').length,
+        report.listDays('2011-12-29', '2011-12-31').map(day => day.date),
+        report.listDays('0099-12-31', '0100-01-01').map(day => day.date)
+      ]));
+    `], { env: { ...process.env, TZ }, encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(output), [4, 31, 31, ['2011-12-29', '2011-12-30', '2011-12-31'], ['0099-12-31', '0100-01-01']], TZ);
+  }
+});
+
+
+test('report date fields format canonical dates and accept validated display or legacy ISO values', () => {
+  for (const iso of ['2026-01-31', '2024-02-29', '2000-02-29', '0099-12-31', '0000-02-29']) {
+    const display = iso.split('-').reverse().join('-');
+    assert.equal(AttendanceReport.formatReportDate(iso), display);
+    assert.equal(AttendanceReport.parseReportDate(display), iso);
+    assert.equal(AttendanceReport.parseReportDate(iso), iso);
+  }
+});
+
+test('report date fields reject rollovers, ambiguous shapes and non-date values', () => {
+  for (const value of ['', '2026-02-29', '29-02-2026', '1900-02-29', '31-04-2026',
+    '2026-00-01', '01-13-2026', '2026-01-00', '2026-1-02', '1-02-2026',
+    '01/02/2026', ' 2026-01-02', '2026-01-02T00:00:00Z', null, undefined, 20260102]) {
+    assert.equal(AttendanceReport.parseReportDate(value), '', String(value));
+    assert.equal(AttendanceReport.formatReportDate(value), '', String(value));
+  }
+  assert.equal(AttendanceReport.formatReportDate('31-01-2026'), '', 'formatting requires canonical ISO');
+});

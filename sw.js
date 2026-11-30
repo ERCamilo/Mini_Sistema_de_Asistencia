@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.19.2-20261130-023000-000';
+const CACHE_VERSION = 'asistencia-v2.19.3-20261130-023000-000';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 
@@ -24,6 +24,14 @@ const PRECACHE_ASSETS = [
   './employee-report.css',
   './draft-import.js',
   './attendance-report.js',
+  './attendance-report-ui.js',
+  './attendance-report.css',
+  './attendance-report-csv.js',
+  './attendance-report-files.js',
+  './vendor/jspdf.umd.min.js',
+  './vendor/jspdf.plugin.autotable.min.js',
+  './vendor/xlsx-js-style.min.js',
+  './vendor/whatsapp-official-logo.png',
   './mini-data.js',
   './attendance-repository.js',
   './attendance-coordinator.js',
@@ -88,9 +96,12 @@ const PRECACHE_ASSETS = [
   './comida-repository.js',
   './comida-ui.js',
   './comida.css',
+  './settings-menu.js',
+  './settings-menu.css',
   './p2p-backup-bridge.js',
   './vendor/qrcode.js',
   './back-navigation.js',
+  './report-navigation.js',
   './mini-welcome.js',
   './p2p-roster-ui.js',
   './connection-menu.js',

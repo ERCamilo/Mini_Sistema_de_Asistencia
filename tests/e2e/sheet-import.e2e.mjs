@@ -43,7 +43,7 @@ async function device() {
 
 async function openSheetImport(page) {
   await page.click('#nav-more');
-  await page.click('#btn-more-tab-data');
+  await page.click('[data-settings-category="employees"]');
   await page.click('#btn-sheet-import');
   await page.waitForSelector('#modal-sheet-import.active');
   await page.fill('#sheet-import-textarea', SHEET);
@@ -117,7 +117,7 @@ test('a text that is not a sheet shows what is wrong and enables nothing', async
   const { context, page, errors } = await device();
   try {
     await page.click('#nav-more');
-    await page.click('#btn-more-tab-data');
+    await page.click('[data-settings-category="employees"]');
     await page.click('#btn-sheet-import');
     await page.fill('#sheet-import-textarea', 'Ramón 8 horas');
     await page.click('#btn-sheet-import-review');
@@ -129,7 +129,7 @@ test('a text that is not a sheet shows what is wrong and enables nothing', async
 
 async function openSheetExport(page, from, to) {
   await page.click('#nav-more');
-  await page.click('#btn-more-tab-data');
+  await page.click('[data-settings-category="employees"]');
   await page.click('#btn-sheet-export');
   await page.waitForSelector('#modal-sheet-export.active');
   await page.fill('#sheet-export-from', from);
