@@ -87,22 +87,33 @@
                     ? 'No se guardó Comida: el almacenamiento está lleno. Exporta un respaldo y libera espacio.'
                     : 'No se pudo guardar Comida. Intenta de nuevo.');
         }
-        function update(change, snapshot) {
+        function update(change) {
             return exclusive(() => {
                 const current = normalize(options.storage.getItem(STORAGE_KEY));
                 const next = change(current);
-                if (snapshot) {
-                    if (snapshot.raw === null)
-                        options.storage.removeItem(STORAGE_KEY);
-                    else
-                        options.storage.setItem(STORAGE_KEY, snapshot.raw);
-                }
-                else if (next !== current)
+                if (next !== current)
                     write(next);
                 return next;
             });
         }
-        return { load, save, update };
+        function replaceForRestore(next) {
+            return exclusive(() => {
+                const previousRaw = options.storage.getItem(STORAGE_KEY);
+                write(next);
+                const replacementRaw = options.storage.getItem(STORAGE_KEY);
+                return () => exclusive(() => {
+                    if (options.storage.getItem(STORAGE_KEY) !== replacementRaw) {
+                        throw new Error('Comida cambió en otra pestaña. Se conservaron esos cambios.');
+                    }
+                    if (previousRaw === null)
+                        options.storage.removeItem(STORAGE_KEY);
+                    else
+                        options.storage.setItem(STORAGE_KEY, previousRaw);
+                    return normalize(previousRaw);
+                });
+            });
+        }
+        return { load, save, update, replaceForRestore };
     }
     // The "comida" section of a backup file: must be an object of a known version.
     function parseBackup(section, today, periodId) {
