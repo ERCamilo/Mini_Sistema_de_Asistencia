@@ -679,7 +679,7 @@ const backupData = {
   requests: [{ id: 'test-request', title: 'Prueba de restauración', fields: [] }],
   templates: [{ id: 'test-template', name: 'Plantilla de prueba', fields: [] }],
   workContexts: { schemaVersion: 1, activeContextId: 'test-site', contexts: [{ id: 'test-site', name: 'Obra de prueba', type: 'project', schemaVersion: 1 }] },
-  settings: { appTheme: 'light' }
+  settings: { appTheme: 'light', expectedHoursPerDay: 8 }
 };
 const comidaData = {
   schemaVersion: 1, navSlot: 'comida',
@@ -778,6 +778,29 @@ test('a Comida-only file and an older Mini file restore independently', async ()
     assert.equal((await coreBackup(page)).attendance[backupDate][backupWorker.id].hours, 8);
     assert.deepEqual(await page.evaluate(() => ComidaUI.exportBackup()), food);
     assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('reloading while food is locked preserves the complete pre-restore data', async () => {
+  const { context, page } = await openApplication(375, 'light', [{ id: 'local', name: 'Personal local', number: '3' }]);
+  try {
+    const before = await coreBackup(page);
+    const food = await page.evaluate(() => localStorage.getItem('miniComidaV1'));
+    await page.evaluate(() => new Promise(resolve => {
+      navigator.locks.request('miniComidaV1', () => {
+        resolve();
+        return new Promise(release => { window.releaseFoodLock = release; });
+      });
+    }));
+    await loadBackupFile(page, Buffer.from(JSON.stringify({ ...backupData, comida: comidaData })));
+    await confirmRestore(page);
+    await page.waitForFunction(async () => (await navigator.locks.query()).pending.some(lock => lock.name === 'miniComidaV1'));
+    assert.deepEqual(await coreBackup(page), before);
+    assert.equal(await page.evaluate(() => localStorage.getItem('miniComidaV1')), food);
+    await page.reload();
+    await waitForStorage(page);
+    assert.deepEqual(await coreBackup(page), before);
+    assert.equal(await page.evaluate(() => localStorage.getItem('miniComidaV1')), food);
   } finally { await context.close(); }
 });
 

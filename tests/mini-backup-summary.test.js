@@ -57,3 +57,12 @@ test('index.html shares one backup builder for file and P2P and blocks empty res
   assert.ok(script > -1 && script < html.indexOf('<script src="./p2p-backup-bridge.js"></script>'));
   assert.match(readFileSync(require.resolve('../sw.js'), 'utf8'), /'\.\/mini-backup-summary\.js'/);
 });
+
+test('legacy numeric day hours remain recoverable without accepting other numeric settings', () => {
+  const data = { users: [{ id: 'u1' }], settings: { expectedHoursPerDay: 8 } };
+  assert.equal(MiniBackupSummary.validate(data).isEmpty, false);
+  for (const value of [NaN, Infinity, {}, []]) {
+    assert.throws(() => MiniBackupSummary.validate({ ...data, settings: { expectedHoursPerDay: value } }), /ajustes/);
+  }
+  assert.throws(() => MiniBackupSummary.validate({ ...data, settings: { appTheme: 8 } }), /ajustes/);
+});

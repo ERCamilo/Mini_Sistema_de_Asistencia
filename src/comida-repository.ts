@@ -6,6 +6,7 @@
 interface ComidaRepositoryStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
 interface ComidaRepositoryOptions {
@@ -101,11 +102,14 @@ interface ComidaRepositoryStoreApi {
         : 'No se pudo guardar Comida. Intenta de nuevo.');
     }
 
-    function update(change: (current: ComidaStoreState) => ComidaStoreState): Promise<ComidaStoreState> {
+    function update(change: (current: ComidaStoreState) => ComidaStoreState, snapshot?: { raw: string | null }): Promise<ComidaStoreState> {
       return exclusive(() => {
         const current = normalize(options.storage.getItem(STORAGE_KEY));
         const next = change(current);
-        if (next !== current) write(next);
+        if (snapshot) {
+          if (snapshot.raw === null) options.storage.removeItem(STORAGE_KEY);
+          else options.storage.setItem(STORAGE_KEY, snapshot.raw);
+        } else if (next !== current) write(next);
         return next;
       });
     }
