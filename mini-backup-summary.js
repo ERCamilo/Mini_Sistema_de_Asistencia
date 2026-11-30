@@ -81,7 +81,8 @@
         if (parsed.attendance !== undefined)
             validateAttendance(parsed.attendance);
         if (parsed.settings !== undefined && (!isPlainObject(parsed.settings)
-            || !Object.values(parsed.settings).every(value => value === null || typeof value === 'string'))) {
+            || !Object.entries(parsed.settings).every(([key, value]) => value === null || typeof value === 'string'
+                || (key === 'expectedHoursPerDay' && typeof value === 'number' && Number.isFinite(value))))) {
             throw new Error('Los ajustes no son válidos.');
         }
         if (parsed.workContexts !== undefined && !Array.isArray(parsed.workContexts)

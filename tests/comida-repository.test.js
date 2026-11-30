@@ -88,3 +88,13 @@ test('a failed replacement write preserves the previous Comida state', async () 
   await repo.update(() => next);
   assert.deepEqual(repo.load(), next);
 });
+
+test('restore compensation preserves absent and byte-exact persisted food snapshots', async () => {
+  const storage = memoryStorage(), repo = repoWith(storage), previous = repo.load();
+  await repo.update(() => Store.addClient(previous, { id: 'new', name: 'New', ref: '' }));
+  await repo.update(() => previous, { raw: null });
+  assert.equal(storage.getItem(STORAGE_KEY), null);
+  const raw = '  ' + JSON.stringify(previous);
+  await repo.update(() => previous, { raw });
+  assert.equal(storage.getItem(STORAGE_KEY), raw);
+});

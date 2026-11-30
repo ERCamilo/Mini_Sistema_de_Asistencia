@@ -59,3 +59,40 @@ test('Comida accent is defined for the five themes', () => {
   assert.match(css, /:root \{\s+--comida-accent/);
   assert.match(css, /body\.comida-mode \{[^}]*--accent-color: var\(--comida-accent\);[^}]*background-color: var\(--comida-canvas\);/);
 });
+
+test('a pending food restore leaves attendance untouched and later persistence failure rolls food back', async () => {
+  const vm = require('node:vm');
+  const { createFieldRequestsRepository } = require('../field-requests-repository.js');
+  const body = html.slice(html.indexOf('async function restoreBackupSections('), html.indexOf('function clearStagedBackup'));
+  let releaseFood;
+  const foodReady = new Promise(resolve => { releaseFood = resolve; });
+  const events = [], oldFood = { orders: ['old'] }, newFood = { orders: ['new'] };
+  let food = oldFood, attendance = 'old', saves = 0;
+  const context = {
+    users: [{ id: 'old' }], requests: [], requestTemplates: [], BACKUP_SETTINGS_KEYS: [],
+    localStorage: { getItem: () => null }, localDbWriteQueue: Promise.resolve(),
+    fieldRequestsRepository: createFieldRequestsRepository({ storage: {} }),
+    attendanceRepository: { exportSnapshot: () => attendance, restoreSnapshot: value => { attendance = value; }, importBatch: () => { attendance = 'new'; } },
+    attendanceStorage: { current: () => ({ flush: async () => { if (saves === 1) throw Error('write failed'); } }) },
+    saveData: () => { saves++; events.push('save'); }, applyRestoredSettings() {}, updateNavSlot() {},
+    window: { ComidaRepository: { STORAGE_KEY: 'miniComidaV1' }, FieldRequests: { normalizeRequest: value => value }, ComidaUI: {
+      exportBackup: () => food, render() {}, importBackup: async value => {
+        events.push('food');
+        if (value === newFood) await foodReady;
+        food = value;
+      }
+    } }
+  };
+  vm.runInNewContext(body + '; globalThis.restore = restoreBackupSections;', context);
+  const restoring = context.restore({ users: [{ id: 'new' }], attendance: {}, comida: newFood });
+  const rejected = assert.rejects(restoring, /write failed/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, ['food']);
+  assert.equal(attendance, 'old');
+  assert.equal(context.users[0].id, 'old');
+  releaseFood();
+  await rejected;
+  assert.equal(food, oldFood);
+  assert.equal(attendance, 'old');
+  assert.equal(context.users[0].id, 'old');
+});

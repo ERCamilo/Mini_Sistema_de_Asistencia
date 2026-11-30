@@ -87,11 +87,17 @@
                     ? 'No se guardó Comida: el almacenamiento está lleno. Exporta un respaldo y libera espacio.'
                     : 'No se pudo guardar Comida. Intenta de nuevo.');
         }
-        function update(change) {
+        function update(change, snapshot) {
             return exclusive(() => {
                 const current = normalize(options.storage.getItem(STORAGE_KEY));
                 const next = change(current);
-                if (next !== current)
+                if (snapshot) {
+                    if (snapshot.raw === null)
+                        options.storage.removeItem(STORAGE_KEY);
+                    else
+                        options.storage.setItem(STORAGE_KEY, snapshot.raw);
+                }
+                else if (next !== current)
                     write(next);
                 return next;
             });

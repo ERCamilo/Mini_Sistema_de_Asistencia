@@ -1001,12 +1001,12 @@
     function exportBackup() {
         return (repo === null || repo === void 0 ? void 0 : repo.load(state !== null && state !== void 0 ? state : undefined)) || state;
     }
-    async function importBackup(section) {
+    async function importBackup(section, snapshot) {
         if (!host || !repo)
             throw new Error('Comida todavía no está lista para restaurarse.');
         const next = g.ComidaRepository.parseBackup(section, host.today(), newId());
-        const restored = await repo.update(() => next);
-        state = repo.load(restored);
+        const restored = await repo.update(() => next, snapshot);
+        state = snapshot ? restored : repo.load(restored);
     }
     // The bar space that used to hold Reportes shows an empty slot until the user picks.
     function chooseNavSlot() {
