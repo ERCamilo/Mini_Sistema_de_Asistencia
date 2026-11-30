@@ -8282,7 +8282,12 @@
             }).catch(async error => {
                 if (undoFood) {
                     try { await undoFood(); }
-                    catch (rollbackError) { throw new AggregateError([error, rollbackError], 'No se pudo completar la restauración. ' + rollbackError.message); }
+                    catch (rollbackError) {
+                        const message = rollbackError.name === 'ComidaRestoreConflict'
+                            ? 'No se pudo completar la restauración. ' + rollbackError.message
+                            : 'No se pudo restaurar ni recuperar Comida. Conserva el archivo y reintenta.';
+                        throw new AggregateError([error, rollbackError], message);
+                    }
                 }
                 throw error;
             });

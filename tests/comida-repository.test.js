@@ -144,3 +144,12 @@ test('undo checks ownership after waiting for its writer lock', async () => {
   await assert.rejects(rollback, /Comida cambió en otra pestaña/);
   assert.equal(storage.getItem(STORAGE_KEY), concurrent);
 });
+
+test('the existing explicit raw snapshot option retains its previous update behavior', async () => {
+  const storage = memoryStorage(), repo = repoWith(storage), previous = repo.load();
+  await repo.update(() => previous, { raw: null });
+  assert.equal(storage.getItem(STORAGE_KEY), null);
+  const raw = '  ' + JSON.stringify(previous);
+  await repo.update(() => previous, { raw });
+  assert.equal(storage.getItem(STORAGE_KEY), raw);
+});
