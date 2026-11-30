@@ -91,10 +91,56 @@ test('a failed replacement write preserves the previous Comida state', async () 
 
 test('restore compensation preserves absent and byte-exact persisted food snapshots', async () => {
   const storage = memoryStorage(), repo = repoWith(storage), previous = repo.load();
-  await repo.update(() => Store.addClient(previous, { id: 'new', name: 'New', ref: '' }));
-  await repo.update(() => previous, { raw: null });
+  const next = Store.addClient(previous, { id: 'new', name: 'New', ref: '' });
+  await (await repo.replaceForRestore(next))();
   assert.equal(storage.getItem(STORAGE_KEY), null);
   const raw = '  ' + JSON.stringify(previous);
-  await repo.update(() => previous, { raw });
+  storage.setItem(STORAGE_KEY, raw);
+  await (await repo.replaceForRestore(next))();
   assert.equal(storage.getItem(STORAGE_KEY), raw);
+});
+
+test('restore undo captures the latest value only after acquiring the writer lock', async () => {
+  const storage = memoryStorage();
+  let enter;
+  const repo = createComidaRepository({ storage, today: () => '2026-11-16', newId: () => 'per1',
+    locks: { request: (_key, work) => new Promise(resolve => { enter = () => resolve(work()); }) } });
+  const replacing = repo.replaceForRestore(Store.emptyState('2026-11-16', 'incoming'));
+  const concurrent = JSON.stringify(Store.addClient(repo.load(), { id: 'other-tab', name: 'Other', ref: '' }));
+  storage.setItem(STORAGE_KEY, concurrent);
+  enter();
+  const undo = await replacing;
+  const rollingBack = undo();
+  enter();
+  await rollingBack;
+  assert.equal(storage.getItem(STORAGE_KEY), concurrent);
+});
+
+test('restore undo never overwrites edits committed after its replacement', async () => {
+  const storage = memoryStorage(), repo = repoWith(storage);
+  const undo = await repo.replaceForRestore(Store.emptyState('2026-11-16', 'incoming'));
+  await repo.update(current => Store.addClient(current, { id: 'other-tab', name: 'Other', ref: '' }));
+  const concurrent = storage.getItem(STORAGE_KEY);
+  await assert.rejects(undo, /Comida cambió/);
+  assert.equal(storage.getItem(STORAGE_KEY), concurrent);
+});
+
+test('undo checks ownership after waiting for its writer lock', async () => {
+  const storage = memoryStorage();
+  let enter;
+  const repo = createComidaRepository({
+    storage, today: () => '2026-11-16', newId: () => 'per1',
+    locks: { request: (_key, work) => new Promise((resolve, reject) => {
+      enter = () => { try { resolve(work()); } catch (error) { reject(error); } };
+    }) }
+  });
+  const replacing = repo.replaceForRestore(Store.emptyState('2026-11-16', 'incoming'));
+  enter();
+  const undo = await replacing;
+  const rollback = undo();
+  const concurrent = JSON.stringify(Store.addClient(repo.load(), { id: 'other', name: 'Other', ref: '' }));
+  storage.setItem(STORAGE_KEY, concurrent);
+  enter();
+  await assert.rejects(rollback, /Comida cambió en otra pestaña/);
+  assert.equal(storage.getItem(STORAGE_KEY), concurrent);
 });

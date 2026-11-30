@@ -783,6 +783,44 @@ test('a Comida-only file and an older Mini file restore independently', async ()
   } finally { await context.close(); }
 });
 
+test('a failed restore preserves food committed by another tab before the restore obtains its lock', async () => {
+  const { context, page } = await openApplication(375, 'light', [{ id: 'local', name: 'Personal local', number: '3' }]);
+  try {
+    const other = await context.newPage();
+    await other.goto(base + '/manifest.json');
+    for (const file of ['comida-ledger.js', 'comida-store.js', 'comida-repository.js']) await other.addScriptTag({ url: base + '/' + file });
+    await other.evaluate(() => new Promise(resolve => {
+      navigator.locks.request('miniComidaV1', () => {
+        resolve();
+        return new Promise(release => { window.releaseFoodLock = release; });
+      });
+    }));
+    await other.evaluate(() => {
+      const repo = ComidaRepository.createComidaRepository({ storage: localStorage, today: () => '2026-10-21', newId: () => 'other-period', locks: navigator.locks });
+      window.otherWrite = repo.update(current => {
+        const next = ComidaStore.addClient(current, { id: 'other-tab', name: 'Cambio de otra pestaña', ref: '' });
+        window.expectedFood = JSON.stringify(next);
+        return next;
+      });
+    });
+    await page.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode, ...options) {
+        if (this.name === 'mini-data' && mode === 'readwrite') throw new DOMException('Fallo de prueba', 'QuotaExceededError');
+        return transaction.call(this, stores, mode, ...options);
+      };
+    });
+    await loadBackupFile(page, Buffer.from(JSON.stringify({ ...backupData, comida: comidaData })));
+    await confirmRestore(page);
+    await page.waitForFunction(async () => (await navigator.locks.query()).pending.filter(lock => lock.name === 'miniComidaV1').length === 2);
+    await other.evaluate(() => window.releaseFoodLock());
+    await page.getByText('Error al restaurar. No se pudo guardar la asistencia.', { exact: false }).waitFor();
+    const expected = await other.evaluate(async () => { await window.otherWrite; return window.expectedFood; });
+    assert.equal(await page.evaluate(() => localStorage.getItem('miniComidaV1')), expected);
+    assert.equal((await coreBackup(page)).users[0].id, 'local');
+  } finally { await context.close(); }
+});
+
 test('reloading while food is locked preserves the complete pre-restore data', async () => {
   const { context, page } = await openApplication(375, 'light', [{ id: 'local', name: 'Personal local', number: '3' }]);
   try {

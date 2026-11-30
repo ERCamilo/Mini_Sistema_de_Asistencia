@@ -63,7 +63,8 @@ type ComidaUiMessage = { body: string; signature?: string };
   let host: ComidaUiHost | null = null;
   let repo: {
     load(fallback?: ComidaStoreState): ComidaStoreState;
-    update(change: ComidaUiMutation, snapshot?: { raw: string | null }): Promise<ComidaStoreState>;
+    update(change: ComidaUiMutation): Promise<ComidaStoreState>;
+    replaceForRestore(next: ComidaStoreState): Promise<() => Promise<ComidaStoreState>>;
   } | null = null;
   let state: ComidaStoreState | null = null;
   const view = { tab: 'pedidos', day: '', dishId: '', query: '', onlyMissing: false, billFilter: 'todos', supplyId: '', editPurchase: '', deleteSupplies: false, salesByWeek: false, salesDate: '' };
@@ -1090,11 +1091,23 @@ type ComidaUiMessage = { body: string; signature?: string };
     return repo?.load(state ?? undefined) || state;
   }
 
-  async function importBackup(section: unknown, snapshot?: { raw: string | null }): Promise<void> {
+  async function importBackup(section: unknown): Promise<void> {
     if (!host || !repo) throw new Error('Comida todavía no está lista para restaurarse.');
     const next = g.ComidaRepository.parseBackup(section, host.today(), newId());
-    const restored = await repo.update(() => next, snapshot);
-    state = snapshot ? restored : repo.load(restored);
+    const restored = await repo.update(() => next);
+    state = repo.load(restored);
+  }
+
+  async function beginBackupRestore(section: unknown): Promise<() => Promise<void>> {
+    if (!host || !repo) throw new Error('Comida todavía no está lista para restaurarse.');
+    const currentRepo = repo;
+    const next = g.ComidaRepository.parseBackup(section, host.today(), newId());
+    const undo = await currentRepo.replaceForRestore(next);
+    state = currentRepo.load(next);
+    return async () => {
+      try { state = await undo(); }
+      finally { state = currentRepo.load(state ?? undefined); render(); }
+    };
   }
 
   // The bar space that used to hold Reportes shows an empty slot until the user picks.
@@ -1106,5 +1119,5 @@ type ComidaUiMessage = { body: string; signature?: string };
       option('requests', 'requests', 'Reportes y Solicitudes', 'Lo que antes estaba en este lugar')]);
   }
 
-  return { init, enter, render, openAdd, closeSheet, navSlot, setNavSlot, chooseNavSlot, hasDebt, employeeFoodButton, exportBackup, importBackup };
+  return { init, enter, render, openAdd, closeSheet, navSlot, setNavSlot, chooseNavSlot, hasDebt, employeeFoodButton, exportBackup, importBackup, beginBackupRestore };
 });

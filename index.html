@@ -8189,12 +8189,10 @@
                 settings: { ...settings, ...parsed.settings },
                 workContexts: workContextsSnapshot
             };
-            let previousFood;
-            const previousFoodStorage = parsed.comida !== undefined ? { raw: localStorage.getItem(window.ComidaRepository.STORAGE_KEY) } : undefined;
+            let undoFood;
             if (parsed.comida !== undefined) {
                 if (!window.ComidaUI) throw new Error('Comida todavía no está lista para restaurarse.');
-                previousFood = window.ComidaUI.exportBackup();
-                await window.ComidaUI.importBackup(parsed.comida);
+                undoFood = await window.ComidaUI.beginBackupRestore(parsed.comida);
             }
             await fieldRequestsRepository.runAtomicRestore(previous, candidate, state => {
                 users = state.users; requests = state.requests; requestTemplates = state.templates;
@@ -8214,9 +8212,9 @@
                 await Promise.all([localDbWriteQueue, dayStore.flush?.()]);
                 if (dayStore.isPersisted && !dayStore.isPersisted()) throw new Error('No se pudo guardar la asistencia. Intenta de nuevo.');
             }).catch(async error => {
-                if (previousFood !== undefined) {
-                    try { await window.ComidaUI.importBackup(previousFood, previousFoodStorage); }
-                    catch (rollbackError) { throw new AggregateError([error, rollbackError], 'No se pudo restaurar ni recuperar Comida. Conserva el archivo y reintenta.'); }
+                if (undoFood) {
+                    try { await undoFood(); }
+                    catch (rollbackError) { throw new AggregateError([error, rollbackError], 'No se pudo completar la restauración. ' + rollbackError.message); }
                 }
                 throw error;
             });

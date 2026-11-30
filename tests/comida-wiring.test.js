@@ -45,7 +45,7 @@ test('the file backup carries Comida and a restore validates it before changing 
   const parse = restore.indexOf('MiniBackupSummary.validate(parsed, { allowComida })');
   assert.ok(parse > 0, 'valida la sección comida');
   assert.ok(parse < restore.indexOf('runAtomicRestore'), 'antes de restaurar lo demás');
-  assert.match(restore, /ComidaUI\.importBackup\(/);
+  assert.match(restore, /ComidaUI\.beginBackupRestore\(/);
 });
 
 test('an employee with food debt cannot be deleted, alone or in bulk', () => {
@@ -76,10 +76,11 @@ test('a pending food restore leaves attendance untouched and later persistence f
     attendanceStorage: { current: () => ({ flush: async () => { if (saves === 1) throw Error('write failed'); } }) },
     saveData: () => { saves++; events.push('save'); }, applyRestoredSettings() {}, updateNavSlot() {},
     window: { ComidaRepository: { STORAGE_KEY: 'miniComidaV1' }, FieldRequests: { normalizeRequest: value => value }, ComidaUI: {
-      exportBackup: () => food, render() {}, importBackup: async value => {
+      exportBackup: () => food, render() {}, beginBackupRestore: async value => {
         events.push('food');
         if (value === newFood) await foodReady;
         food = value;
+        return async () => { food = oldFood; };
       }
     } }
   };
