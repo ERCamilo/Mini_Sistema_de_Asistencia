@@ -97,3 +97,18 @@ test('a pending food restore leaves attendance untouched and later persistence f
   assert.equal(attendance, 'old');
   assert.equal(context.users[0].id, 'old');
 });
+
+test('rollback keeps storage recovery guidance and separately explains cross-tab ownership conflicts', async () => {
+  const vm = require('node:vm');
+  const start = html.indexOf('}).catch(async error => {', html.indexOf('async function restoreBackupSections'));
+  const body = html.slice(start + '}).catch(async error => {'.length, html.indexOf('\n            });\n            applyRestoredSettings();', start));
+  for (const [name, expected] of [
+    ['QuotaExceededError', 'No se pudo restaurar ni recuperar Comida. Conserva el archivo y reintenta.'],
+    ['ComidaRestoreConflict', 'No se pudo completar la restauración. Comida cambió en otra pestaña. Se conservaron esos cambios.']
+  ]) {
+    const original = new Error('attendance'), rollback = new Error('Comida cambió en otra pestaña. Se conservaron esos cambios.');
+    rollback.name = name;
+    const recover = vm.runInNewContext('(async error => {' + body + '})', { undoFood: async () => { throw rollback; }, AggregateError });
+    await assert.rejects(() => recover(original), error => error.message === expected && error.errors[0] === original && error.errors[1] === rollback);
+  }
+});

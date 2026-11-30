@@ -8,7 +8,7 @@ Verification: npm test, browser suites, sequential installed upgrade, release ch
 
 ## Tasks
 - T1 [S1] inline state + delegated map; complete: GitHub CI green on both current heads; PR40 first; six merge conflicts reproduced.
-- T2 [S1,S2] inline reconciliation; partial: merge PR40 into successor of PR42, preserve backup safeguards and settings/report layout, version 2.19.3.
+- T2 [S1,S2] inline reconciliation; complete: merge PR40 into successor of PR42, preserve backup safeguards and settings/report layout, version 2.19.3.
 - T3 [S1,S2] delegated long checks + independent verifier; partial: exact combined tests, browser flows and sequential update.
 - T4 [S1,S2] inline delivery; blocked: forward-only PR42 publication and both ready states with dependency documented, no merge.
 
@@ -31,3 +31,7 @@ Verification: npm test, browser suites, sequential installed upgrade, release ch
 
 - User explicitly authorized a new separate cross-tab correction with "si" after the terminal escalation. Work unit66d50d5 on PR40base85db5c snapshots within food's existing writer lock and conditionally compensates only its own replacement. Independent real two-tab/IndexedDB fallback probes pass. This supersedes the delivery warning for new successors only;85db5c and3674164 remain historical rejected candidates, never publish them as final. Old native lineage remains escalated and is not reused.
 - Exact corrected combined tree:1343unit,107browser,56connections,1 real installed66d50d5/2.19.2→2.19.3 preservation+offlineCSV all pass withoutskips/TODO. Logs /tmp/mnpc.JbOw33. Parentfocused27pass. New-unit native review and remote publication/current-head CI remain pending; no readiness claim yet.
+
+- Final PR40runtime d71a0b6: native new-unit review6ad6c126c4f61463 approved after one compatibility/error-guidance correction. Validator approved the correction; subsequent exact acknowledgement reported already acknowledged/burned, so no further lifecycle operation was performed. This is not a new approval of the old escalated lineage.
+- Final combined code carries d71a0b6 unchanged in food modules and restore flow. Unit1345, connections56, installed d71a0b6/2.19.2→2.19.3 preservation+offlineCSV1 passed. Parentfocused29pass. General browser suite had two distinct intermittent failures on separate runs:106+1 early localDbReady ReferenceError;106+1 existing WebLocks orders timeout. Isolated exactbase/candidate tests and bounded paired paralleldiagnostic each passed; rootunconfirmed. Do not describe the final general suite as107green. Previous exact84337 and standalone d71 suites were green, but do not substitute them for this candidate.
+- Required remote CI and review-readiness metadata pending; no merge authorized. Keep the local general-browser intermittence disclosed in PR42.
