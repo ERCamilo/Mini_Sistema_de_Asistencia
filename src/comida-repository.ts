@@ -102,30 +102,37 @@ interface ComidaRepositoryStoreApi {
         : 'No se pudo guardar Comida. Intenta de nuevo.');
     }
 
-    function update(change: (current: ComidaStoreState) => ComidaStoreState): Promise<ComidaStoreState> {
+    function update(change: (current: ComidaStoreState) => ComidaStoreState, snapshot?: { raw: string | null }): Promise<ComidaStoreState> {
       return exclusive(() => {
         const current = normalize(options.storage.getItem(STORAGE_KEY));
         const next = change(current);
-        if (next !== current) write(next);
+        if (snapshot) {
+          if (snapshot.raw === null) options.storage.removeItem(STORAGE_KEY);
+          else options.storage.setItem(STORAGE_KEY, snapshot.raw);
+        } else if (next !== current) write(next);
         return next;
       });
     }
 
-    function restore(next: ComidaStoreState, applyOther: () => void): Promise<ComidaStoreState> {
+    function replaceForRestore(next: ComidaStoreState): Promise<() => Promise<ComidaStoreState>> {
       return exclusive(() => {
-        const previous = options.storage.getItem(STORAGE_KEY);
+        const previousRaw = options.storage.getItem(STORAGE_KEY);
         write(next);
-        try { applyOther(); }
-        catch (error) {
-          if (previous === null) options.storage.removeItem(STORAGE_KEY);
-          else options.storage.setItem(STORAGE_KEY, previous);
-          throw error;
-        }
-        return next;
+        const replacementRaw = options.storage.getItem(STORAGE_KEY);
+        return () => exclusive(() => {
+          if (options.storage.getItem(STORAGE_KEY) !== replacementRaw) {
+            const error = new Error('Comida cambió en otra pestaña. Se conservaron esos cambios.');
+            error.name = 'ComidaRestoreConflict';
+            throw error;
+          }
+          if (previousRaw === null) options.storage.removeItem(STORAGE_KEY);
+          else options.storage.setItem(STORAGE_KEY, previousRaw);
+          return normalize(previousRaw);
+        });
       });
     }
 
-    return { load, save, update, restore };
+    return { load, save, update, replaceForRestore };
   }
 
   // The "comida" section of a backup file: must be an object of a known version.

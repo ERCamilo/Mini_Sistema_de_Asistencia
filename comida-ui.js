@@ -1001,13 +1001,29 @@
     function exportBackup() {
         return (repo === null || repo === void 0 ? void 0 : repo.load(state !== null && state !== void 0 ? state : undefined)) || state;
     }
-    async function importBackup(section, applyOther) {
+    async function importBackup(section) {
         if (!host || !repo)
             throw new Error('Comida todavía no está lista para restaurarse.');
         const next = g.ComidaRepository.parseBackup(section, host.today(), newId());
-        const restored = await repo.restore(next, applyOther);
+        const restored = await repo.update(() => next);
         state = repo.load(restored);
-        render();
+    }
+    async function beginBackupRestore(section) {
+        if (!host || !repo)
+            throw new Error('Comida todavía no está lista para restaurarse.');
+        const currentRepo = repo;
+        const next = g.ComidaRepository.parseBackup(section, host.today(), newId());
+        const undo = await currentRepo.replaceForRestore(next);
+        state = currentRepo.load(next);
+        return async () => {
+            try {
+                state = await undo();
+            }
+            finally {
+                state = currentRepo.load(state !== null && state !== void 0 ? state : undefined);
+                render();
+            }
+        };
     }
     // The bar space that used to hold Reportes shows an empty slot until the user picks.
     function chooseNavSlot() {
@@ -1017,5 +1033,5 @@
             option('comida', 'food', 'Comida', 'Pedidos del día, cocina y facturación'),
             option('requests', 'requests', 'Reportes y Solicitudes', 'Lo que antes estaba en este lugar')]);
     }
-    return { init, enter, render, openAdd, closeSheet, navSlot, setNavSlot, chooseNavSlot, hasDebt, employeeFoodButton, exportBackup, importBackup };
+    return { init, enter, render, openAdd, closeSheet, navSlot, setNavSlot, chooseNavSlot, hasDebt, employeeFoodButton, exportBackup, importBackup, beginBackupRestore };
 });
