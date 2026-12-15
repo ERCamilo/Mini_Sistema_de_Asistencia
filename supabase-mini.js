@@ -10,15 +10,15 @@
     const DEFAULT_ACCESS_ENDPOINT = 'https://odokvayemjbrjgkhbtqj.supabase.co/functions/v1/acceso-api';
     const UUID_V4_RE = /[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i;
     const ERROR_MESSAGES = {
-        AUTH_REQUIRED: 'Inicia sesión con Google para conectar con Supabase.',
+        AUTH_REQUIRED: 'Inicia sesión con Google para conectar con tu obra.',
         AUTH_CHANGED: 'La cuenta cambió durante la operación. Intenta de nuevo.',
-        NO_AUTORIZADO: 'Tu cuenta aún no tiene alta como encargado de Mini en esta obra. Pide al administrador que te envíe un enlace de invitación desde SA.',
+        NO_AUTORIZADO: 'Tu cuenta aún no tiene acceso a esta obra. Pide un enlace o código QR al administrador.',
         CODIGO_INVALIDO: 'El enlace o código de invitación no es válido o ya expiró. Pide uno nuevo al administrador.',
         DEMASIADAS_SOLICITUDES: 'Has enviado demasiadas solicitudes hoy. Intenta nuevamente más tarde.',
-        PERIODO_CERRADO: 'Esa fecha pertenece a un periodo cerrado en SA.',
+        PERIODO_CERRADO: 'Esa fecha pertenece a un periodo cerrado.',
         SUBMISSION_CONFLICT: 'Ya existe un envío distinto con el mismo identificador. Prepara un nuevo envío.',
         PAYLOAD_INVALIDO: 'Los datos de asistencia no tienen un formato válido.',
-        NO_DISPONIBLE: 'El servidor de Supabase no está disponible en este momento.'
+        NO_DISPONIBLE: 'El servicio no está disponible en este momento.'
     };
     function createApiError(code, status = 0) {
         const message = ERROR_MESSAGES[code] || `No se pudo completar la operación (${code}).`;
@@ -60,7 +60,7 @@
             catch (error) {
                 if (error && error.name === 'AbortError')
                     throw error;
-                throw new Error('No se pudo conectar con Supabase. Revisa tu conexión e intenta de nuevo.');
+                throw new Error('No se pudo conectar. Revisa tu conexión a internet e intenta de nuevo.');
             }
             let payload = null;
             try {
@@ -128,6 +128,22 @@
             return '';
         }
     }
+    function clearInviteFromUrl() {
+        var _a;
+        try {
+            if (typeof globalThis.location === 'undefined' || typeof ((_a = globalThis.history) === null || _a === void 0 ? void 0 : _a.replaceState) !== 'function')
+                return;
+            const url = new URL(globalThis.location.href);
+            if (!url.searchParams.has('miniInvite') && !url.searchParams.has('invite'))
+                return;
+            url.searchParams.delete('miniInvite');
+            url.searchParams.delete('invite');
+            globalThis.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+        catch {
+            // Ignorar entornos sin History API.
+        }
+    }
     function mount(options) {
         var _a;
         const d = options.document;
@@ -135,11 +151,13 @@
         if (!panel)
             return null;
         const statusEl = d.getElementById('supabase-mini-status');
+        const workBlock = d.getElementById('supabase-mini-work');
         const projectSelect = d.getElementById('supabase-mini-project');
         const refreshBtn = d.getElementById('supabase-mini-refresh');
         const rosterBtn = d.getElementById('supabase-mini-roster');
         const dateInput = d.getElementById('supabase-mini-date');
         const sendBtn = d.getElementById('supabase-mini-send');
+        const inviteDetails = d.getElementById('supabase-mini-invite-details');
         const inviteInput = d.getElementById('supabase-mini-invite-input');
         const inviteBtn = d.getElementById('supabase-mini-invite-btn');
         const inviteStatusEl = d.getElementById('supabase-mini-invite-status');
@@ -149,9 +167,13 @@
         if (inviteInput && urlInvite && !inviteInput.value) {
             inviteInput.value = urlInvite;
         }
+        if (inviteDetails && urlInvite) {
+            inviteDetails.open = true;
+        }
         let projects = [];
         let busy = false;
         let currentUid = null;
+        let lastPreviewedCode = '';
         const client = createClient({
             endpoint: options.endpoint || DEFAULT_ENDPOINT,
             accessEndpoint: options.accessEndpoint || DEFAULT_ACCESS_ENDPOINT,
@@ -179,6 +201,8 @@
         function syncDisabled() {
             const signedIn = Boolean(options.hooks.user());
             const hasProject = Boolean(projectSelect && projectSelect.value);
+            if (workBlock)
+                workBlock.hidden = !signedIn || projects.length === 0;
             if (refreshBtn)
                 refreshBtn.disabled = busy || !signedIn;
             if (projectSelect)
@@ -200,11 +224,14 @@
             for (const p of projects) {
                 const opt = d.createElement('option');
                 opt.value = p.saProjectId;
-                opt.textContent = p.nombre ? `${p.nombre} (${p.saProjectId})` : p.saProjectId;
+                opt.textContent = p.nombre ? p.nombre : p.saProjectId;
                 projectSelect.appendChild(opt);
             }
             if (prev && projects.some(p => p.saProjectId === prev)) {
                 projectSelect.value = prev;
+            }
+            if (inviteDetails && projects.length === 0 && options.hooks.user()) {
+                inviteDetails.open = true;
             }
             syncDisabled();
         }
@@ -217,33 +244,68 @@
                 await fn();
             }
             catch (error) {
-                onError((error === null || error === void 0 ? void 0 : error.message) || 'Ocurrió un error al comunicar con Supabase.');
+                onError((error === null || error === void 0 ? void 0 : error.message) || 'Ocurrió un error al conectar.');
             }
             finally {
                 busy = false;
                 syncDisabled();
             }
         }
+        async function previewPendingInvite() {
+            const code = extractInviteCode((inviteInput === null || inviteInput === void 0 ? void 0 : inviteInput.value) || '');
+            if (!code || !options.hooks.user() || code === lastPreviewedCode)
+                return;
+            lastPreviewedCode = code;
+            let approved = false;
+            await runTask(async () => {
+                setInviteStatus('Verificando enlace de invitación...');
+                const res = await client.requestInviteAccess(code, false);
+                const obra = (res === null || res === void 0 ? void 0 : res.obra) || 'esta obra';
+                if ((res === null || res === void 0 ? void 0 : res.estado) === 'aprobada') {
+                    approved = true;
+                    if (inviteInput)
+                        inviteInput.value = '';
+                    clearInviteFromUrl();
+                    setInviteStatus(`Ya tienes acceso aprobado a ${obra}.`);
+                }
+                else if ((res === null || res === void 0 ? void 0 : res.estado) === 'pendiente') {
+                    setInviteStatus(`Tu solicitud para ${obra} está pendiente. Pide al administrador que la apruebe.`);
+                }
+                else if ((res === null || res === void 0 ? void 0 : res.estado) === 'sin_solicitud') {
+                    setInviteStatus(`Invitación lista para ${obra}. Pulsa "Solicitar acceso a esta obra".`);
+                }
+                else if ((res === null || res === void 0 ? void 0 : res.estado) === 'rechazada' || (res === null || res === void 0 ? void 0 : res.estado) === 'revocada') {
+                    setInviteStatus(`La solicitud para ${obra} fue ${res.estado}. Pide un enlace nuevo.`);
+                }
+            }, setInviteStatus);
+            if (approved)
+                await refresh();
+        }
         async function refresh() {
             const user = options.hooks.user();
             if (!user) {
                 projects = [];
                 renderProjects();
-                setStatus('Inicia sesión con Google para consultar tus obras en Supabase.');
+                setStatus(urlInvite
+                    ? 'Tienes una invitación lista. Inicia sesión con Google arriba para unirte a la obra.'
+                    : 'Inicia sesión con Google para sincronizar tu obra.');
                 return;
             }
             await runTask(async () => {
-                setStatus('Consultando obras autorizadas en Supabase...');
+                setStatus('Consultando tus obras autorizadas...');
                 const data = await client.me();
                 projects = Array.isArray(data === null || data === void 0 ? void 0 : data.projects) ? data.projects : [];
                 renderProjects();
                 if (projects.length === 0) {
-                    setStatus('Tu cuenta aún no tiene alta en ninguna obra. Pega abajo el enlace o código de invitación que te envíe el administrador.');
+                    setStatus('Aún no tienes una obra asignada. Usa el enlace o código de invitación abajo.');
                 }
                 else {
-                    setStatus(`${projects.length} obra(s) autorizada(s) en Supabase.`);
+                    setStatus(`${projects.length} obra(s) lista(s) para sincronizar.`);
                 }
             });
+            if (extractInviteCode((inviteInput === null || inviteInput === void 0 ? void 0 : inviteInput.value) || '')) {
+                await previewPendingInvite();
+            }
         }
         async function requestInvite() {
             const code = extractInviteCode((inviteInput === null || inviteInput === void 0 ? void 0 : inviteInput.value) || '');
@@ -260,10 +322,11 @@
                     approved = true;
                     if (inviteInput)
                         inviteInput.value = '';
+                    clearInviteFromUrl();
                     setInviteStatus(`Acceso aprobado para ${obra}. Actualizando tus obras...`);
                 }
                 else if ((res === null || res === void 0 ? void 0 : res.estado) === 'pendiente') {
-                    setInviteStatus(`Solicitud enviada para ${obra}. Pide al administrador que la apruebe en SA → Ajustes → Encargados de Mini.`);
+                    setInviteStatus(`Solicitud enviada para ${obra}. Pide al administrador que la apruebe en Revisiones.`);
                 }
                 else if ((res === null || res === void 0 ? void 0 : res.estado) === 'rechazada' || (res === null || res === void 0 ? void 0 : res.estado) === 'revocada') {
                     setInviteStatus(`La solicitud para ${obra} fue ${res.estado}. Pide un enlace nuevo al administrador.`);
@@ -282,15 +345,15 @@
                 return;
             await runTask(async () => {
                 const applied = options.hooks.applied ? options.hooks.applied(projectId) : null;
-                setStatus('Consultando personal en Supabase...');
+                setStatus('Consultando personal actualizado...');
                 const data = await client.getRoster(projectId, (applied === null || applied === void 0 ? void 0 : applied.rosterVersion) || null);
                 if ((data === null || data === void 0 ? void 0 : data.unchanged) === true) {
-                    setStatus('El personal de esta obra ya está actualizado.');
+                    setStatus('El personal de esta obra ya está al día.');
                     return;
                 }
                 setStatus('Personal recibido. Revisa y aplica los cambios.');
                 await options.hooks.review(data);
-                setStatus('Personal sincronizado desde Supabase.');
+                setStatus('Personal actualizado correctamente.');
             });
         }
         async function sendAttendance() {
@@ -313,13 +376,13 @@
                     setStatus('No hay asistencia registrada para esta fecha.');
                     return;
                 }
-                setStatus('Enviando asistencia a Supabase...');
+                setStatus('Enviando asistencia...');
                 const res = await client.submitAttendance(payload);
                 if (res === null || res === void 0 ? void 0 : res.deduplicated) {
-                    setStatus(`La asistencia del ${workDate} ya estaba registrada en Supabase (${res.rowCount} filas).`);
+                    setStatus(`La asistencia del ${workDate} ya estaba registrada (${res.rowCount} filas).`);
                 }
                 else {
-                    setStatus(`Asistencia del ${workDate} enviada a Supabase (${(_c = (_a = res === null || res === void 0 ? void 0 : res.rowCount) !== null && _a !== void 0 ? _a : (_b = payload.rows) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0} filas).`);
+                    setStatus(`Asistencia del ${workDate} enviada (${(_c = (_a = res === null || res === void 0 ? void 0 : res.rowCount) !== null && _a !== void 0 ? _a : (_b = payload.rows) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0} filas).`);
                 }
             });
         }
@@ -333,13 +396,16 @@
                 const nextUid = (user === null || user === void 0 ? void 0 : user.uid) || null;
                 if (nextUid !== currentUid) {
                     currentUid = nextUid;
+                    lastPreviewedCode = '';
                     if (nextUid) {
                         void refresh();
                     }
                     else {
                         projects = [];
                         renderProjects();
-                        setStatus('Inicia sesión con Google para conectar con Supabase.');
+                        setStatus(urlInvite
+                            ? 'Tienes una invitación lista. Inicia sesión con Google arriba para unirte a la obra.'
+                            : 'Inicia sesión con Google para sincronizar tu obra.');
                     }
                 }
             });
@@ -347,13 +413,16 @@
         panel.hidden = false;
         currentUid = ((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid) || null;
         renderProjects();
+        if (urlInvite && typeof options.hooks.openModal === 'function') {
+            setTimeout(() => { var _a, _b; (_b = (_a = options.hooks).openModal) === null || _b === void 0 ? void 0 : _b.call(_a); }, 150);
+        }
         if (currentUid) {
             void refresh();
         }
         else {
             setStatus(urlInvite
-                ? 'Inicia sesión con Google para solicitar acceso con tu enlace de invitación.'
-                : 'Inicia sesión con Google para conectar con Supabase.');
+                ? 'Tienes una invitación lista. Inicia sesión con Google arriba para unirte a la obra.'
+                : 'Inicia sesión con Google para sincronizar tu obra.');
         }
         return { refresh, pullRoster, sendAttendance, requestInvite, client };
     }

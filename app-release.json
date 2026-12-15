@@ -1,6 +1,15 @@
 {
-  "version": "2.19.5",
+  "version": "2.19.6",
   "changelog": [
+    {
+      "version": "2.19.6",
+      "date": "2026-12-15",
+      "title": "Conexiones más claras y apertura directa desde invitaciones",
+      "items": [
+        "Al abrir un enlace o código QR de invitación, Mini abre directamente la pantalla de conexión con tu obra lista para solicitar acceso.",
+        "Se simplificó la pantalla de Conexiones eliminando controles antiguos que ya no se usan."
+      ]
+    },
     {
       "version": "2.19.5",
       "date": "2026-12-15",
