@@ -1,6 +1,14 @@
 {
-  "version": "2.19.6",
+  "version": "2.19.7",
   "changelog": [
+    {
+      "version": "2.19.7",
+      "date": "2026-12-15",
+      "title": "Revisiones y Supabase visibles al abrir Conexiones",
+      "items": [
+        "Al abrir Conexiones ahora ves de inmediato la tarjeta de Revisiones y Supabase para iniciar sesión con Google, unirte con QR o enlace, recibir personal y enviar la asistencia diaria."
+      ]
+    },
     {
       "version": "2.19.6",
       "date": "2026-12-15",

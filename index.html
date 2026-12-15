@@ -3752,25 +3752,30 @@
                       <button type="button" id="cloud-field-leave-cancel" class="btn-full btn-secondary">Cancelar</button>
                     </section>
                 </section>
-                <section id="supabase-mini-panel" hidden aria-label="Sincronización con Supabase" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
-                    <div style="padding:12px;border-radius:12px;background:rgba(15,23,42,0.06);border:1px solid rgba(100,116,139,0.22);display:flex;flex-direction:column;gap:8px;">
+                <section id="supabase-mini-panel" hidden aria-label="Revisiones y Supabase" style="display:flex;flex-direction:column;gap:10px;margin:4px 0 12px;">
+                    <div style="padding:14px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.32);display:flex;flex-direction:column;gap:8px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                            <h3 style="margin:0;font-size:1rem;">Obra conectada</h3>
+                            <div>
+                                <h3 style="margin:0;font-size:1rem;">Revisiones y Supabase</h3>
+                                <small style="opacity:0.8;font-size:0.8rem;">Recibe el personal y envía la asistencia diaria a Revisiones.</small>
+                            </div>
                             <button type="button" id="supabase-mini-refresh" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;border-radius:8px;">Actualizar</button>
                         </div>
                         <p id="supabase-mini-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
+                        <button type="button" id="supabase-mini-login" class="btn-full btn-primary" hidden>Iniciar sesión con Google</button>
                         <div id="supabase-mini-work" hidden style="display:flex;flex-direction:column;gap:8px;">
+                            <label for="supabase-mini-project" style="font-size:0.85rem;">Obra en Revisiones</label>
                             <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada en Supabase"></select>
-                            <button type="button" id="supabase-mini-roster" class="btn-full btn-primary">Recibir personal</button>
+                            <button type="button" id="supabase-mini-roster" class="btn-full btn-primary">Recibir personal desde Revisiones</button>
                             <label for="supabase-mini-date" style="font-size:0.85rem;margin-top:4px;">Fecha de asistencia</label>
                             <input type="date" id="supabase-mini-date" class="search-input">
-                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary">Enviar asistencia del día</button>
+                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary">Enviar asistencia a Revisiones</button>
                         </div>
                     </div>
                     <details id="supabase-mini-invite-details" class="firebase-link-details" style="padding:12px;border-radius:12px;">
-                        <summary style="font-weight:600;cursor:pointer;">Unirse a una obra con enlace o QR</summary>
+                        <summary style="font-weight:600;cursor:pointer;">Unirse a una obra con QR o enlace de Revisiones</summary>
                         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-                            <label for="supabase-mini-invite-input" style="font-size:0.85rem;">Enlace o código de invitación</label>
+                            <label for="supabase-mini-invite-input" style="font-size:0.85rem;">Enlace o código de invitación (Revisiones / Supabase)</label>
                             <input type="text" id="supabase-mini-invite-input" class="search-input" placeholder="Pega el enlace o código de invitación">
                             <button type="button" id="supabase-mini-invite-btn" class="btn-full btn-primary">Solicitar acceso a esta obra</button>
                             <p id="supabase-mini-invite-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
