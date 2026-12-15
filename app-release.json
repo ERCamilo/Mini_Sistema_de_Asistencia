@@ -1,6 +1,15 @@
 {
-  "version": "2.19.10",
+  "version": "2.20.0",
   "changelog": [
+    {
+      "version": "2.20.0",
+      "date": "2026-12-15",
+      "title": "Envío de asistencias por período",
+      "items": [
+        "En Conexiones puedes elegir hasta 31 días y revisar las personas y horas de cada fecha antes de enviar a Revisiones.",
+        "Consulta qué días se recibieron y reintenta los pendientes. Los días sin presentes se omiten."
+      ]
+    },
     {
       "version": "2.19.10",
       "date": "2026-12-15",

@@ -3757,7 +3757,7 @@
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                             <div>
                                 <h3 style="margin:0;font-size:1rem;">Revisiones y Supabase</h3>
-                                <small style="opacity:0.8;font-size:0.8rem;">Recibe el personal y envía la asistencia diaria a Revisiones.</small>
+                                <small style="opacity:0.8;font-size:0.8rem;">Envía hasta 31 días de asistencia por vez.</small>
                             </div>
                             <button type="button" id="supabase-mini-refresh" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;border-radius:8px;">Actualizar</button>
                         </div>
@@ -3766,10 +3766,13 @@
                         <div id="supabase-mini-work" hidden style="display:flex;flex-direction:column;gap:8px;">
                             <label for="supabase-mini-project" style="font-size:0.85rem;">Obra en Revisiones</label>
                             <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada en Supabase"></select>
-                            <button type="button" id="supabase-mini-roster" class="btn-full btn-primary">Recibir personal desde Revisiones</button>
+                            <button type="button" id="supabase-mini-roster" class="btn-full btn-secondary">Recibir personal desde Revisiones</button>
                             <label for="supabase-mini-date" style="font-size:0.85rem;margin-top:4px;">Fecha de asistencia</label>
                             <input type="date" id="supabase-mini-date" class="search-input">
-                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary">Enviar asistencia a Revisiones</button>
+                            <button type="button" id="supabase-mini-preview" class="btn-full btn-primary">Revisar asistencia</button>
+                            <p id="supabase-mini-summary" role="status" aria-live="polite"></p>
+                            <div id="supabase-mini-results"></div>
+                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary" hidden>Enviar a Revisiones</button>
                         </div>
                     </div>
                     <details id="supabase-mini-invite-details" class="firebase-link-details" style="padding:12px;border-radius:12px;">

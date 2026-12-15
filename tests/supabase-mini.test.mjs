@@ -182,3 +182,64 @@ test('index.html y sw.js incluyen supabase-mini.js, controles de invitación y p
     assert.match(html, /payload\?\.rows\?\.some\(r=>r\.status==='present'\)\?payload:null/);
     assert.match(sw, /'\.\/supabase-mini\.js'/);
 });
+
+test('selección por fecha omite días sin presentes y conserva el envío para reintentar', async () => {
+    const days = [1, 2, 3, 4].map(day => ({
+        workDate: '2026-12-0' + day, submissionId: 'id-' + day,
+        rows: [{ status: day === 2 ? 'unmarked' : 'present' }]
+    }));
+    const batch = MiniSupabaseSync.prepareBatch([days[0], days[1], days[3]]);
+    assert.deepEqual(batch.map(item => item.payload.workDate), [days[0].workDate, days[3].workDate]);
+    const sent = [];
+    await MiniSupabaseSync.sendBatch(batch, async payload => {
+        sent.push(payload);
+        if (payload === days[3]) throw new Error('Sin conexión');
+        return { submissionId: payload.submissionId };
+    });
+    assert.equal(batch[0].state, 'received');
+    assert.equal(batch[1].error, 'Sin conexión');
+    await MiniSupabaseSync.sendBatch(batch, async payload => {
+        sent.push(payload);
+        return { submissionId: payload.submissionId, deduplicated: true };
+    });
+    assert.deepEqual(sent, [days[0], days[3], days[3]]);
+    assert.equal(batch[1].state, 'duplicate');
+});
+
+test('un cambio de cuenta interrumpe los envíos pendientes', async () => {
+    const batch = MiniSupabaseSync.prepareBatch([1, 2].map(day => ({
+        submissionId: String(day), rows: [{ status: 'present' }]
+    })));
+    const controller = new AbortController();
+    let calls = 0;
+    await MiniSupabaseSync.sendBatch(batch, async payload => {
+        calls++;
+        controller.abort();
+        return { submissionId: payload.submissionId };
+    }, { signal: controller.signal });
+    assert.equal(calls, 1);
+});
+
+test('el reintento tras recargar conserva el identificador y la hora solo si coincide el contenido', async () => {
+    const data = new Map();
+    const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+    const original = {
+        submissionId: 'id1', capturedAt: '2026-12-01T11:00:00Z', saProjectId: 'P',
+        workDate: '2026-12-01', deviceId: 'mini', scope: {ownerUid:'ana'},
+        rows: [{ name:'Ejemplo', normalHours:8 }]
+    };
+    const later = { ...original, submissionId:'id2', capturedAt:'2026-12-01T12:00:00Z' };
+    await MiniSupabaseSync.reuseSubmission(original, storage);
+    assert.deepEqual(await MiniSupabaseSync.reuseSubmission(later, storage), original);
+    const other = { ...later, scope:{ownerUid:'luis'} };
+    assert.deepEqual(await MiniSupabaseSync.reuseSubmission(other, storage), other);
+    const edited = { ...later, rows:[{name:'Ejemplo', normalHours:7}] };
+    assert.deepEqual(await MiniSupabaseSync.reuseSubmission(edited, storage), edited);
+    assert.doesNotMatch(JSON.stringify([...data]), /Ejemplo/);
+});
+
+test('una respuesta de otro envío queda pendiente', async () => {
+    const batch = MiniSupabaseSync.prepareBatch([{submissionId:'id1', rows:[{status:'present'}]}]);
+    await MiniSupabaseSync.sendBatch(batch, async () => ({submissionId:'otra'}));
+    assert.equal(batch[0].state, 'failed');
+});

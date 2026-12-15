@@ -39,8 +39,11 @@
                 chosen.delete(date); }, dates: () => validateDates([...chosen]), available: () => [...available] };
     }
     function mount(o) {
-        const d = o.document, input = o.input, host = d.createElement('section');
-        host.id = 'cloud-field-dates';
+        var _a;
+        const prefix = (_a = o.prefix) !== null && _a !== void 0 ? _a : 'cloud-field';
+        const d = o.document, input = o.input;
+        const host = d.createElement('section');
+        host.id = prefix + '-dates';
         host.className = 'attendance-days';
         host.setAttribute('aria-label', 'Días de asistencia para compartir');
         const label = d.querySelector('label[for="' + input.id + '"]');
@@ -61,8 +64,9 @@
         }
         single.append(input);
         host.append(single, multiple);
+        const today = input.value;
         let multi = false, error = '', disabled = false;
-        const selection = createSelection(input.value);
+        const selection = createSelection(today);
         function button(text) { const b = d.createElement('button'); b.type = 'button'; b.textContent = text; return b; }
         const one = button('Un día'), many = button('Varios días');
         one.dataset.dayMode = 'single';
@@ -74,7 +78,8 @@
         const fields = d.createElement('div');
         fields.className = 'attendance-days-range';
         function field(text, id) { const label = d.createElement('label'); label.textContent = text; const n = d.createElement('input'); n.type = 'date'; n.id = id; n.className = 'search-input'; n.value = input.value; label.append(n); fields.append(label); return n; }
-        const from = field('Desde', 'cloud-field-date-from'), to = field('Hasta', 'cloud-field-date-to');
+        const from = field('Desde', prefix + '-date-from');
+        const to = field('Hasta', prefix + '-date-to');
         multiple.append(fields);
         const all = button('Seleccionar todos los días');
         all.dataset.daysAll = '';
@@ -142,11 +147,18 @@
             error = '';
             announce();
         } }
-        one.onclick = () => mode(false);
-        many.onclick = () => mode(true);
+        one.onclick = () => { if (multi)
+            mode(false); };
+        many.onclick = () => { if (!multi)
+            mode(true); };
         from.onchange = applyRange;
         to.onchange = applyRange;
-        quick.onclick = () => { const days = lastSeven(input.value); from.value = days.from; to.value = days.to; applyRange(); };
+        quick.onclick = () => {
+            const days = lastSeven(today);
+            from.value = days.from;
+            to.value = days.to;
+            applyRange();
+        };
         all.onclick = () => { if (error)
             return; selection.range(from.value, to.value); paintList(); announce(); };
         input.addEventListener('change', () => { if (!multi)
