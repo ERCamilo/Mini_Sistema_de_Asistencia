@@ -90,6 +90,8 @@ test('index.html y sw.js incluyen supabase-mini.js, controles de invitación y e
     const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
     const sw = fs.readFileSync(path.resolve('sw.js'), 'utf8');
     assert.match(html, /id="supabase-mini-panel"/);
+    assert.match(html, /id="supabase-mini-scan-btn"/);
+    assert.match(html, /id="supabase-mini-scanner-video"/);
     assert.match(html, /id="supabase-mini-invite-input"/);
     assert.match(html, /id="supabase-mini-invite-btn"/);
     assert.match(html, /<script src="\.\/supabase-mini\.js"><\/script>/);

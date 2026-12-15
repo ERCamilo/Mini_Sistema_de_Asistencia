@@ -1,6 +1,14 @@
 {
-  "version": "2.19.7",
+  "version": "2.19.8",
   "changelog": [
+    {
+      "version": "2.19.8",
+      "date": "2026-12-15",
+      "title": "Escáner de código QR para unirte a una obra",
+      "items": [
+        "En Conexiones ahora puedes pulsar Escanear código QR para usar la cámara directamente y pedir acceso a tu obra sin escribir ni pegar enlaces."
+      ]
+    },
     {
       "version": "2.19.7",
       "date": "2026-12-15",
