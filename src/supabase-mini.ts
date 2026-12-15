@@ -167,6 +167,90 @@
         }
     }
 
+    function normalizeIsoInstant(raw: unknown): string {
+        if (typeof raw === 'string' && raw.trim()) {
+            const parsed = new Date(raw.trim());
+            if (!Number.isNaN(parsed.getTime())) {
+                return parsed.toISOString();
+            }
+        }
+        return new Date().toISOString();
+    }
+
+    function sanitizePositions(raw: unknown): Array<{ name: string; id?: string }> | null {
+        if (!Array.isArray(raw)) return null;
+        const result: Array<{ name: string; id?: string }> = [];
+        const seen = new Set<string>();
+        for (const item of raw) {
+            if (result.length >= 3) break;
+            let name = '';
+            let id = '';
+            if (typeof item === 'string') {
+                name = item.trim();
+            } else if (item && typeof item === 'object') {
+                name = String((item as any).name ?? '').trim();
+                const rawId = (item as any).id ?? (item as any).saPositionId;
+                if (typeof rawId === 'string' && rawId.trim()) id = rawId.trim();
+            }
+            if (!name) continue;
+            const dedupeKey = name.toLowerCase();
+            if (seen.has(dedupeKey)) continue;
+            seen.add(dedupeKey);
+            result.push(id ? { id, name } : { name });
+        }
+        return result;
+    }
+
+    function sanitizeRosterForReview(data: any, fallbackProjectId: string) {
+        const rawVersion = data?.version;
+        if (rawVersion !== undefined && rawVersion !== null && rawVersion !== '' && rawVersion !== 1 && String(rawVersion).trim() !== '1') {
+            throw createApiError('PAYLOAD_INVALIDO', 422);
+        }
+        const employees = (Array.isArray(data?.employees) ? data.employees : []).map((row: any) => {
+            const clean: Record<string, unknown> = {
+                saEmployeeId: String(row?.saEmployeeId ?? '').trim(),
+                number: String(row?.number ?? '').trim(),
+                name: String(row?.name ?? '').trim()
+            };
+            if (typeof row?.saProjectId === 'string' && row.saProjectId.trim()) {
+                clean.saProjectId = row.saProjectId.trim();
+            }
+            if (typeof row?.position === 'string') {
+                const trimmedPosition = row.position.trim();
+                if (trimmedPosition !== '' || row.position === '') {
+                    clean.position = trimmedPosition;
+                }
+            }
+            const positions = sanitizePositions(row?.positions);
+            if (positions !== null) {
+                clean.positions = positions;
+            }
+            if (row && Object.prototype.hasOwnProperty.call(row, 'sueldo')) {
+                const rawSueldo = row.sueldo;
+                if (typeof rawSueldo === 'string' || (typeof rawSueldo === 'number' && Number.isFinite(rawSueldo))) {
+                    clean.sueldo = String(rawSueldo).trim();
+                }
+            }
+            if (typeof row?.paused === 'boolean') {
+                clean.paused = row.paused;
+            }
+            return clean;
+        });
+        const roster: Record<string, unknown> = {
+            schema: 'sa-roster/v1',
+            version: 1,
+            saProjectId: String(data?.saProjectId || fallbackProjectId).trim(),
+            generatedAt: normalizeIsoInstant(data?.generatedAt),
+            employees
+        };
+        if (typeof data?.rosterVersion === 'string' && data.rosterVersion.trim()) {
+            roster.rosterVersion = data.rosterVersion.trim();
+        } else if (typeof data?.rosterVersion === 'number' && Number.isFinite(data.rosterVersion)) {
+            roster.rosterVersion = String(data.rosterVersion);
+        }
+        return roster;
+    }
+
     function mount(options: MountOptions) {
         const d = options.document;
         const panel = d.getElementById('supabase-mini-panel');
@@ -360,34 +444,6 @@
             }
         }
 
-        function sanitizeRosterForReview(data: any, fallbackProjectId: string) {
-            const employees = (Array.isArray(data?.employees) ? data.employees : []).map((row: any) => {
-                const clean: Record<string, unknown> = {
-                    saEmployeeId: String(row?.saEmployeeId ?? '').trim(),
-                    number: String(row?.number ?? '').trim(),
-                    name: String(row?.name ?? '').trim()
-                };
-                if (row?.position != null && String(row.position).trim() !== '') {
-                    clean.position = String(row.position).trim();
-                }
-                if (typeof row?.paused === 'boolean') {
-                    clean.paused = row.paused;
-                }
-                return clean;
-            });
-            const roster: Record<string, unknown> = {
-                schema: 'sa-roster/v1',
-                version: String(data?.version || '1'),
-                saProjectId: String(data?.saProjectId || fallbackProjectId),
-                generatedAt: String(data?.generatedAt || new Date().toISOString()),
-                employees
-            };
-            if (typeof data?.rosterVersion === 'string' && data.rosterVersion.trim()) {
-                roster.rosterVersion = data.rosterVersion.trim();
-            }
-            return roster;
-        }
-
         async function pullRoster() {
             const projectId = projectSelect?.value || '';
             if (!projectId) return;
@@ -400,9 +456,8 @@
                     return;
                 }
                 const cleanRoster = sanitizeRosterForReview(data, projectId);
-                setStatus('Personal recibido. Revisa y aplica los cambios.');
                 await options.hooks.review(cleanRoster);
-                setStatus('Personal actualizado correctamente.');
+                setStatus('Personal recibido. Revisa y aplica los cambios.');
             });
         }
 
@@ -547,5 +602,5 @@
         return { refresh, pullRoster, sendAttendance, requestInvite, client };
     }
 
-    return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, createClient, mount };
+    return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, sanitizeRosterForReview, createClient, mount };
 });

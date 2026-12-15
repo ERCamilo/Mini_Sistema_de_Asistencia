@@ -17,8 +17,9 @@ interface AppVersionPolicy {
   if (root) root.MiniAppVersion = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   // BEGIN VERSION POLICY
-  const APP_VERSION = '2.19.9';
+  const APP_VERSION = '2.19.10';
   const CHANGELOG: AppRelease[] = [
+    { version: '2.19.10', date: '2026-12-15', title: 'Personal y asistencia completos con Revisiones', items: ['Se corrige la revisión del personal recibido desde Revisiones para aceptar todos los puestos y el sueldo autorizado sin errores.', 'Al enviar la asistencia diaria a Revisiones ahora viajan también el puesto del día, el sueldo y el personal nuevo agregado en obra.'] },
     { version: '2.19.9', date: '2026-12-15', title: 'Corrección al recibir personal desde Revisiones', items: ['Se corrige un error al revisar el personal recibido desde Revisiones para que se aplique sin rechazar campos adicionales del calendario.'] },
     { version: '2.19.8', date: '2026-12-15', title: 'Escáner de código QR para unirte a una obra', items: ['En Conexiones ahora puedes pulsar Escanear código QR para usar la cámara directamente y pedir acceso a tu obra sin escribir ni pegar enlaces.'] },
     { version: '2.19.7', date: '2026-12-15', title: 'Revisiones y Supabase visibles al abrir Conexiones', items: ['Al abrir Conexiones ahora ves de inmediato la tarjeta de Revisiones y Supabase para iniciar sesión con Google, unirte con QR o enlace, recibir personal y enviar la asistencia diaria.'] },

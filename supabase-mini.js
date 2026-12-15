@@ -144,6 +144,96 @@
             // Ignorar entornos sin History API.
         }
     }
+    function normalizeIsoInstant(raw) {
+        if (typeof raw === 'string' && raw.trim()) {
+            const parsed = new Date(raw.trim());
+            if (!Number.isNaN(parsed.getTime())) {
+                return parsed.toISOString();
+            }
+        }
+        return new Date().toISOString();
+    }
+    function sanitizePositions(raw) {
+        var _a, _b;
+        if (!Array.isArray(raw))
+            return null;
+        const result = [];
+        const seen = new Set();
+        for (const item of raw) {
+            if (result.length >= 3)
+                break;
+            let name = '';
+            let id = '';
+            if (typeof item === 'string') {
+                name = item.trim();
+            }
+            else if (item && typeof item === 'object') {
+                name = String((_a = item.name) !== null && _a !== void 0 ? _a : '').trim();
+                const rawId = (_b = item.id) !== null && _b !== void 0 ? _b : item.saPositionId;
+                if (typeof rawId === 'string' && rawId.trim())
+                    id = rawId.trim();
+            }
+            if (!name)
+                continue;
+            const dedupeKey = name.toLowerCase();
+            if (seen.has(dedupeKey))
+                continue;
+            seen.add(dedupeKey);
+            result.push(id ? { id, name } : { name });
+        }
+        return result;
+    }
+    function sanitizeRosterForReview(data, fallbackProjectId) {
+        const rawVersion = data === null || data === void 0 ? void 0 : data.version;
+        if (rawVersion !== undefined && rawVersion !== null && rawVersion !== '' && rawVersion !== 1 && String(rawVersion).trim() !== '1') {
+            throw createApiError('PAYLOAD_INVALIDO', 422);
+        }
+        const employees = (Array.isArray(data === null || data === void 0 ? void 0 : data.employees) ? data.employees : []).map((row) => {
+            var _a, _b, _c;
+            const clean = {
+                saEmployeeId: String((_a = row === null || row === void 0 ? void 0 : row.saEmployeeId) !== null && _a !== void 0 ? _a : '').trim(),
+                number: String((_b = row === null || row === void 0 ? void 0 : row.number) !== null && _b !== void 0 ? _b : '').trim(),
+                name: String((_c = row === null || row === void 0 ? void 0 : row.name) !== null && _c !== void 0 ? _c : '').trim()
+            };
+            if (typeof (row === null || row === void 0 ? void 0 : row.saProjectId) === 'string' && row.saProjectId.trim()) {
+                clean.saProjectId = row.saProjectId.trim();
+            }
+            if (typeof (row === null || row === void 0 ? void 0 : row.position) === 'string') {
+                const trimmedPosition = row.position.trim();
+                if (trimmedPosition !== '' || row.position === '') {
+                    clean.position = trimmedPosition;
+                }
+            }
+            const positions = sanitizePositions(row === null || row === void 0 ? void 0 : row.positions);
+            if (positions !== null) {
+                clean.positions = positions;
+            }
+            if (row && Object.prototype.hasOwnProperty.call(row, 'sueldo')) {
+                const rawSueldo = row.sueldo;
+                if (typeof rawSueldo === 'string' || (typeof rawSueldo === 'number' && Number.isFinite(rawSueldo))) {
+                    clean.sueldo = String(rawSueldo).trim();
+                }
+            }
+            if (typeof (row === null || row === void 0 ? void 0 : row.paused) === 'boolean') {
+                clean.paused = row.paused;
+            }
+            return clean;
+        });
+        const roster = {
+            schema: 'sa-roster/v1',
+            version: 1,
+            saProjectId: String((data === null || data === void 0 ? void 0 : data.saProjectId) || fallbackProjectId).trim(),
+            generatedAt: normalizeIsoInstant(data === null || data === void 0 ? void 0 : data.generatedAt),
+            employees
+        };
+        if (typeof (data === null || data === void 0 ? void 0 : data.rosterVersion) === 'string' && data.rosterVersion.trim()) {
+            roster.rosterVersion = data.rosterVersion.trim();
+        }
+        else if (typeof (data === null || data === void 0 ? void 0 : data.rosterVersion) === 'number' && Number.isFinite(data.rosterVersion)) {
+            roster.rosterVersion = String(data.rosterVersion);
+        }
+        return roster;
+    }
     function mount(options) {
         var _a;
         const d = options.document;
@@ -352,34 +442,6 @@
                 await refresh();
             }
         }
-        function sanitizeRosterForReview(data, fallbackProjectId) {
-            const employees = (Array.isArray(data === null || data === void 0 ? void 0 : data.employees) ? data.employees : []).map((row) => {
-                var _a, _b, _c;
-                const clean = {
-                    saEmployeeId: String((_a = row === null || row === void 0 ? void 0 : row.saEmployeeId) !== null && _a !== void 0 ? _a : '').trim(),
-                    number: String((_b = row === null || row === void 0 ? void 0 : row.number) !== null && _b !== void 0 ? _b : '').trim(),
-                    name: String((_c = row === null || row === void 0 ? void 0 : row.name) !== null && _c !== void 0 ? _c : '').trim()
-                };
-                if ((row === null || row === void 0 ? void 0 : row.position) != null && String(row.position).trim() !== '') {
-                    clean.position = String(row.position).trim();
-                }
-                if (typeof (row === null || row === void 0 ? void 0 : row.paused) === 'boolean') {
-                    clean.paused = row.paused;
-                }
-                return clean;
-            });
-            const roster = {
-                schema: 'sa-roster/v1',
-                version: String((data === null || data === void 0 ? void 0 : data.version) || '1'),
-                saProjectId: String((data === null || data === void 0 ? void 0 : data.saProjectId) || fallbackProjectId),
-                generatedAt: String((data === null || data === void 0 ? void 0 : data.generatedAt) || new Date().toISOString()),
-                employees
-            };
-            if (typeof (data === null || data === void 0 ? void 0 : data.rosterVersion) === 'string' && data.rosterVersion.trim()) {
-                roster.rosterVersion = data.rosterVersion.trim();
-            }
-            return roster;
-        }
         async function pullRoster() {
             const projectId = (projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value) || '';
             if (!projectId)
@@ -393,9 +455,8 @@
                     return;
                 }
                 const cleanRoster = sanitizeRosterForReview(data, projectId);
-                setStatus('Personal recibido. Revisa y aplica los cambios.');
                 await options.hooks.review(cleanRoster);
-                setStatus('Personal actualizado correctamente.');
+                setStatus('Personal recibido. Revisa y aplica los cambios.');
             });
         }
         async function sendAttendance() {
@@ -546,5 +607,5 @@
         }
         return { refresh, pullRoster, sendAttendance, requestInvite, client };
     }
-    return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, createClient, mount };
+    return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, sanitizeRosterForReview, createClient, mount };
 });
