@@ -159,6 +159,10 @@
         const dateInput = d.getElementById('supabase-mini-date');
         const sendBtn = d.getElementById('supabase-mini-send');
         const inviteDetails = d.getElementById('supabase-mini-invite-details');
+        const scanBtn = d.getElementById('supabase-mini-scan-btn');
+        const scannerBox = d.getElementById('supabase-mini-scanner');
+        const scannerVideo = d.getElementById('supabase-mini-scanner-video');
+        const scanStopBtn = d.getElementById('supabase-mini-scan-stop');
         const inviteInput = d.getElementById('supabase-mini-invite-input');
         const inviteBtn = d.getElementById('supabase-mini-invite-btn');
         const inviteStatusEl = d.getElementById('supabase-mini-invite-status');
@@ -395,10 +399,88 @@
                 }
             });
         }
+        let scanStream = null;
+        let scanTimer = null;
+        function stopQrScanner() {
+            if (scanTimer !== null) {
+                clearInterval(scanTimer);
+                scanTimer = null;
+            }
+            if (scanStream) {
+                scanStream.getTracks().forEach(t => t.stop());
+                scanStream = null;
+            }
+            if (scannerVideo)
+                scannerVideo.srcObject = null;
+            if (scannerBox)
+                scannerBox.hidden = true;
+            if (scanBtn)
+                scanBtn.hidden = false;
+        }
+        async function startQrScanner() {
+            const mediaDevices = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
+            const Detector = globalThis.BarcodeDetector;
+            if (!(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.getUserMedia) || typeof Detector !== 'function') {
+                setInviteStatus('Este navegador no permite escanear QR aquí. Escanea el QR con la cámara de tu teléfono o pega el enlace abajo.');
+                return;
+            }
+            if (!scannerVideo || !scannerBox)
+                return;
+            stopQrScanner();
+            try {
+                setInviteStatus('Abriendo cámara para escanear el QR...');
+                scanStream = await mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                scannerVideo.srcObject = scanStream;
+                await scannerVideo.play().catch(() => undefined);
+                scannerBox.hidden = false;
+                if (scanBtn)
+                    scanBtn.hidden = true;
+                setInviteStatus('Apunta la cámara al código QR de Revisiones.');
+                const detector = new Detector({ formats: ['qr_code'] });
+                let checking = false;
+                scanTimer = setInterval(async () => {
+                    if (checking || !scannerVideo || scannerVideo.readyState < 2)
+                        return;
+                    checking = true;
+                    try {
+                        const codes = await detector.detect(scannerVideo);
+                        const match = Array.isArray(codes)
+                            ? codes.map((c) => extractInviteCode(c === null || c === void 0 ? void 0 : c.rawValue)).find(Boolean)
+                            : '';
+                        if (match) {
+                            stopQrScanner();
+                            if (inviteInput)
+                                inviteInput.value = match;
+                            if (options.hooks.user()) {
+                                await requestInvite();
+                            }
+                            else {
+                                setInviteStatus('Código QR leído. Inicia sesión con Google arriba y luego pulsa "Solicitar acceso a esta obra".');
+                            }
+                        }
+                    }
+                    catch {
+                        // Ignorar errores transitorios de frame.
+                    }
+                    finally {
+                        checking = false;
+                    }
+                }, 350);
+            }
+            catch {
+                stopQrScanner();
+                setInviteStatus('No se pudo abrir la cámara. Revisa los permisos o pega el enlace de invitación.');
+            }
+        }
         refreshBtn === null || refreshBtn === void 0 ? void 0 : refreshBtn.addEventListener('click', () => { void refresh(); });
         rosterBtn === null || rosterBtn === void 0 ? void 0 : rosterBtn.addEventListener('click', () => { void pullRoster(); });
         sendBtn === null || sendBtn === void 0 ? void 0 : sendBtn.addEventListener('click', () => { void sendAttendance(); });
         inviteBtn === null || inviteBtn === void 0 ? void 0 : inviteBtn.addEventListener('click', () => { void requestInvite(); });
+        scanBtn === null || scanBtn === void 0 ? void 0 : scanBtn.addEventListener('click', () => { void startQrScanner(); });
+        scanStopBtn === null || scanStopBtn === void 0 ? void 0 : scanStopBtn.addEventListener('click', () => { stopQrScanner(); });
         projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.addEventListener('change', () => { syncDisabled(); });
         if (typeof options.hooks.subscribe === 'function') {
             options.hooks.subscribe(user => {

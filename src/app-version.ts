@@ -17,8 +17,9 @@ interface AppVersionPolicy {
   if (root) root.MiniAppVersion = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   // BEGIN VERSION POLICY
-  const APP_VERSION = '2.19.7';
+  const APP_VERSION = '2.19.8';
   const CHANGELOG: AppRelease[] = [
+    { version: '2.19.8', date: '2026-12-15', title: 'Escáner de código QR para unirte a una obra', items: ['En Conexiones ahora puedes pulsar Escanear código QR para usar la cámara directamente y pedir acceso a tu obra sin escribir ni pegar enlaces.'] },
     { version: '2.19.7', date: '2026-12-15', title: 'Revisiones y Supabase visibles al abrir Conexiones', items: ['Al abrir Conexiones ahora ves de inmediato la tarjeta de Revisiones y Supabase para iniciar sesión con Google, unirte con QR o enlace, recibir personal y enviar la asistencia diaria.'] },
     { version: '2.19.6', date: '2026-12-15', title: 'Conexiones más claras y apertura directa desde invitaciones', items: ['Al abrir un enlace o código QR de invitación, Mini abre directamente la pantalla de conexión con tu obra lista para solicitar acceso.', 'Se simplificó la pantalla de Conexiones eliminando controles antiguos que ya no se usan.'] },
     { version: '2.19.5', date: '2026-12-15', title: 'Unirse a una obra con enlace o código de invitación', items: ['En Conexiones ahora puedes pegar un enlace o código de invitación del administrador (o abrir el enlace directamente) para pedir acceso como encargado de la obra.'] },

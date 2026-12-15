@@ -3775,9 +3775,14 @@
                     <details id="supabase-mini-invite-details" class="firebase-link-details" style="padding:12px;border-radius:12px;">
                         <summary style="font-weight:600;cursor:pointer;">Unirse a una obra con QR o enlace de Revisiones</summary>
                         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-                            <label for="supabase-mini-invite-input" style="font-size:0.85rem;">Enlace o código de invitación (Revisiones / Supabase)</label>
+                            <button type="button" id="supabase-mini-scan-btn" class="btn-full btn-primary">Escanear código QR</button>
+                            <div id="supabase-mini-scanner" hidden style="display:flex;flex-direction:column;gap:8px;">
+                                <video id="supabase-mini-scanner-video" autoplay playsinline muted style="width:100%;max-height:240px;border-radius:10px;background:#000;object-fit:cover;"></video>
+                                <button type="button" id="supabase-mini-scan-stop" class="btn-full btn-secondary">Cerrar cámara</button>
+                            </div>
+                            <label for="supabase-mini-invite-input" style="font-size:0.85rem;">O pega el enlace / código de invitación</label>
                             <input type="text" id="supabase-mini-invite-input" class="search-input" placeholder="Pega el enlace o código de invitación">
-                            <button type="button" id="supabase-mini-invite-btn" class="btn-full btn-primary">Solicitar acceso a esta obra</button>
+                            <button type="button" id="supabase-mini-invite-btn" class="btn-full btn-secondary">Solicitar acceso a esta obra</button>
                             <p id="supabase-mini-invite-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
                         </div>
                     </details>
