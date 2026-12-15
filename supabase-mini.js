@@ -352,6 +352,34 @@
                 await refresh();
             }
         }
+        function sanitizeRosterForReview(data, fallbackProjectId) {
+            const employees = (Array.isArray(data === null || data === void 0 ? void 0 : data.employees) ? data.employees : []).map((row) => {
+                var _a, _b, _c;
+                const clean = {
+                    saEmployeeId: String((_a = row === null || row === void 0 ? void 0 : row.saEmployeeId) !== null && _a !== void 0 ? _a : '').trim(),
+                    number: String((_b = row === null || row === void 0 ? void 0 : row.number) !== null && _b !== void 0 ? _b : '').trim(),
+                    name: String((_c = row === null || row === void 0 ? void 0 : row.name) !== null && _c !== void 0 ? _c : '').trim()
+                };
+                if ((row === null || row === void 0 ? void 0 : row.position) != null && String(row.position).trim() !== '') {
+                    clean.position = String(row.position).trim();
+                }
+                if (typeof (row === null || row === void 0 ? void 0 : row.paused) === 'boolean') {
+                    clean.paused = row.paused;
+                }
+                return clean;
+            });
+            const roster = {
+                schema: 'sa-roster/v1',
+                version: String((data === null || data === void 0 ? void 0 : data.version) || '1'),
+                saProjectId: String((data === null || data === void 0 ? void 0 : data.saProjectId) || fallbackProjectId),
+                generatedAt: String((data === null || data === void 0 ? void 0 : data.generatedAt) || new Date().toISOString()),
+                employees
+            };
+            if (typeof (data === null || data === void 0 ? void 0 : data.rosterVersion) === 'string' && data.rosterVersion.trim()) {
+                roster.rosterVersion = data.rosterVersion.trim();
+            }
+            return roster;
+        }
         async function pullRoster() {
             const projectId = (projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value) || '';
             if (!projectId)
@@ -364,8 +392,9 @@
                     setStatus('El personal de esta obra ya está al día.');
                     return;
                 }
+                const cleanRoster = sanitizeRosterForReview(data, projectId);
                 setStatus('Personal recibido. Revisa y aplica los cambios.');
-                await options.hooks.review(data);
+                await options.hooks.review(cleanRoster);
                 setStatus('Personal actualizado correctamente.');
             });
         }

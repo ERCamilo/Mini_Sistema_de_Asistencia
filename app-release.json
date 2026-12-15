@@ -1,6 +1,14 @@
 {
-  "version": "2.19.8",
+  "version": "2.19.9",
   "changelog": [
+    {
+      "version": "2.19.9",
+      "date": "2026-12-15",
+      "title": "Corrección al recibir personal desde Revisiones",
+      "items": [
+        "Se corrige un error al revisar el personal recibido desde Revisiones para que se aplique sin rechazar campos adicionales del calendario."
+      ]
+    },
     {
       "version": "2.19.8",
       "date": "2026-12-15",

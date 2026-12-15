@@ -360,6 +360,34 @@
             }
         }
 
+        function sanitizeRosterForReview(data: any, fallbackProjectId: string) {
+            const employees = (Array.isArray(data?.employees) ? data.employees : []).map((row: any) => {
+                const clean: Record<string, unknown> = {
+                    saEmployeeId: String(row?.saEmployeeId ?? '').trim(),
+                    number: String(row?.number ?? '').trim(),
+                    name: String(row?.name ?? '').trim()
+                };
+                if (row?.position != null && String(row.position).trim() !== '') {
+                    clean.position = String(row.position).trim();
+                }
+                if (typeof row?.paused === 'boolean') {
+                    clean.paused = row.paused;
+                }
+                return clean;
+            });
+            const roster: Record<string, unknown> = {
+                schema: 'sa-roster/v1',
+                version: String(data?.version || '1'),
+                saProjectId: String(data?.saProjectId || fallbackProjectId),
+                generatedAt: String(data?.generatedAt || new Date().toISOString()),
+                employees
+            };
+            if (typeof data?.rosterVersion === 'string' && data.rosterVersion.trim()) {
+                roster.rosterVersion = data.rosterVersion.trim();
+            }
+            return roster;
+        }
+
         async function pullRoster() {
             const projectId = projectSelect?.value || '';
             if (!projectId) return;
@@ -371,8 +399,9 @@
                     setStatus('El personal de esta obra ya está al día.');
                     return;
                 }
+                const cleanRoster = sanitizeRosterForReview(data, projectId);
                 setStatus('Personal recibido. Revisa y aplica los cambios.');
-                await options.hooks.review(data);
+                await options.hooks.review(cleanRoster);
                 setStatus('Personal actualizado correctamente.');
             });
         }
