@@ -151,6 +151,7 @@
         if (!panel)
             return null;
         const statusEl = d.getElementById('supabase-mini-status');
+        const loginBtn = d.getElementById('supabase-mini-login');
         const workBlock = d.getElementById('supabase-mini-work');
         const projectSelect = d.getElementById('supabase-mini-project');
         const refreshBtn = d.getElementById('supabase-mini-refresh');
@@ -201,6 +202,10 @@
         function syncDisabled() {
             const signedIn = Boolean(options.hooks.user());
             const hasProject = Boolean(projectSelect && projectSelect.value);
+            if (loginBtn) {
+                loginBtn.hidden = signedIn;
+                loginBtn.disabled = busy;
+            }
             if (workBlock)
                 workBlock.hidden = !signedIn || projects.length === 0;
             if (refreshBtn)
@@ -216,6 +221,10 @@
             if (inviteBtn)
                 inviteBtn.disabled = busy || !signedIn;
         }
+        loginBtn === null || loginBtn === void 0 ? void 0 : loginBtn.addEventListener('click', () => {
+            var _a;
+            (_a = d.getElementById('firebase-link-login')) === null || _a === void 0 ? void 0 : _a.click();
+        });
         function renderProjects() {
             if (!projectSelect)
                 return;

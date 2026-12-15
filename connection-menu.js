@@ -193,7 +193,7 @@
                 options.notify(e instanceof Error ? e.message : 'No se pudieron actualizar las conexiones.');
             }
         }
-        function updateEmpty() { const has = !!home.querySelector('[data-connection-card],.connections-mini-peer'); empty.hidden = has; if (app === 'mini')
+        function updateEmpty() { const supa = el('supabase-mini-panel'); const hasSupa = Boolean(app === 'mini' && supa && !supa.hidden && home.contains(supa)); const has = !!home.querySelector('[data-connection-card],.connections-mini-peer'); empty.hidden = has || hasSupa; if (app === 'mini')
             heading.hidden = !has; }
         function decorate(n, method) {
             n.dataset.connectionCard = '';
@@ -973,6 +973,12 @@
                     observers.push(profileWatcher);
                 }
                 if (app === 'mini') {
+                    const supaPanel = el('supabase-mini-panel');
+                    if (supaPanel) {
+                        move(supaPanel, home);
+                        home.insertBefore(supaPanel, priorities);
+                        supaPanel.hidden = false;
+                    }
                     move(el('firebase-link-error'), feedback);
                     move(el('cloud-field-status'), feedback);
                     const linkPart = section('link', ['firebase-link-code', 'firebase-link-review', 'firebase-link-details', 'firebase-link-confirm', 'firebase-link-add']);
