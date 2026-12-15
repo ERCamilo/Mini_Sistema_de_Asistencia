@@ -1,6 +1,14 @@
 {
-  "version": "2.19.3",
+  "version": "2.19.4",
   "changelog": [
+    {
+      "version": "2.19.4",
+      "date": "2026-12-15",
+      "title": "Sincronización con Supabase (personal y asistencia)",
+      "items": [
+        "Desde Conexiones ahora puedes recibir el personal actualizado desde Supabase y enviar la asistencia diaria directamente a la obra donde tengas alta como encargado de Mini."
+      ]
+    },
     {
       "version": "2.19.3",
       "date": "2026-11-30",

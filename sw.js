@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.19.3-20261130-023000-000';
+const CACHE_VERSION = 'asistencia-v2.19.4-20261215-053609-609';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 
@@ -40,6 +40,7 @@ const PRECACHE_ASSETS = [
   './work-context.js',
   './firebase-link.js',
   './cloud-field.js',
+  './supabase-mini.js',
   './attendance-days.js',
   './connection-notifications.js',
   './connection-presentation.js',
