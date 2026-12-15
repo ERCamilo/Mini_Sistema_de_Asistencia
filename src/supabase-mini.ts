@@ -4,11 +4,15 @@
     if (root) root.MiniSupabaseSync = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     const DEFAULT_ENDPOINT = 'https://odokvayemjbrjgkhbtqj.supabase.co/functions/v1/mini-api';
+    const DEFAULT_ACCESS_ENDPOINT = 'https://odokvayemjbrjgkhbtqj.supabase.co/functions/v1/acceso-api';
+    const UUID_V4_RE = /[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i;
 
     const ERROR_MESSAGES: Record<string, string> = {
         AUTH_REQUIRED: 'Inicia sesión con Google para conectar con Supabase.',
         AUTH_CHANGED: 'La cuenta cambió durante la operación. Intenta de nuevo.',
-        NO_AUTORIZADO: 'Tu cuenta aún no tiene alta como encargado de Mini en esta obra. Pide al administrador que te dé de alta en SA.',
+        NO_AUTORIZADO: 'Tu cuenta aún no tiene alta como encargado de Mini en esta obra. Pide al administrador que te envíe un enlace de invitación desde SA.',
+        CODIGO_INVALIDO: 'El enlace o código de invitación no es válido o ya expiró. Pide uno nuevo al administrador.',
+        DEMASIADAS_SOLICITUDES: 'Has enviado demasiadas solicitudes hoy. Intenta nuevamente más tarde.',
         PERIODO_CERRADO: 'Esa fecha pertenece a un periodo cerrado en SA.',
         SUBMISSION_CONFLICT: 'Ya existe un envío distinto con el mismo identificador. Prepara un nuevo envío.',
         PAYLOAD_INVALIDO: 'Los datos de asistencia no tienen un formato válido.',
@@ -24,6 +28,7 @@
 
     interface ClientOptions {
         endpoint?: string;
+        accessEndpoint?: string;
         getIdToken: () => Promise<string>;
         fetchImpl?: typeof fetch;
     }
@@ -40,6 +45,7 @@
     interface MountOptions {
         document: Document;
         endpoint?: string;
+        accessEndpoint?: string;
         fetchImpl?: typeof fetch;
         hooks: MountHooks;
     }
@@ -52,19 +58,27 @@
         return err;
     }
 
+    function extractInviteCode(raw: string | null | undefined): string {
+        const text = String(raw || '').trim();
+        if (!text) return '';
+        const match = UUID_V4_RE.exec(text);
+        return match ? match[0].toLowerCase() : '';
+    }
+
     function createClient(options: ClientOptions) {
         const endpoint = String(options.endpoint || DEFAULT_ENDPOINT).trim();
+        const accessEndpoint = String(options.accessEndpoint || DEFAULT_ACCESS_ENDPOINT).trim();
         const rawFetch = options.fetchImpl || (typeof globalThis.fetch === 'function' ? globalThis.fetch : undefined);
         const fetchFn = typeof rawFetch === 'function' ? rawFetch.bind(globalThis) : undefined;
 
-        async function request(action: string, params: Record<string, unknown> = {}, signal?: AbortSignal): Promise<any> {
-            if (!endpoint || !fetchFn) throw createApiError('NO_DISPONIBLE', 0);
+        async function postTo(url: string, action: string, params: Record<string, unknown> = {}, signal?: AbortSignal): Promise<any> {
+            if (!url || !fetchFn) throw createApiError('NO_DISPONIBLE', 0);
             const idToken = await options.getIdToken();
             if (!idToken) throw createApiError('AUTH_REQUIRED', 401);
 
             let response: Response;
             try {
-                response = await fetchFn(endpoint, {
+                response = await fetchFn(url, {
                     method: 'POST',
                     headers: {
                         Authorization: `Bearer ${idToken}`,
@@ -88,6 +102,9 @@
             return payload.data;
         }
 
+        const request = (action: string, params: Record<string, unknown> = {}, signal?: AbortSignal) =>
+            postTo(endpoint, action, params, signal);
+
         return {
             request,
             me: (signal?: AbortSignal) => request('me', {}, signal),
@@ -106,6 +123,15 @@
                 if (desde) body.desde = desde;
                 if (hasta) body.hasta = hasta;
                 return request('list_submissions', body, signal);
+            },
+            requestInviteAccess: (codigo: string, enviar = true, signal?: AbortSignal) => {
+                const cleanCode = extractInviteCode(codigo);
+                if (!cleanCode) throw createApiError('CODIGO_INVALIDO', 422);
+                return postTo(accessEndpoint, 'request_access', {
+                    codigo: cleanCode,
+                    destino: 'mini',
+                    enviar: Boolean(enviar)
+                }, signal);
             }
         };
     }
@@ -114,6 +140,17 @@
         const now = new Date();
         const pad = (n: number) => String(n).padStart(2, '0');
         return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    }
+
+    function readInviteCodeFromUrl(): string {
+        try {
+            const search = typeof globalThis.location !== 'undefined' ? globalThis.location.search : '';
+            if (!search) return '';
+            const params = new URLSearchParams(search);
+            return extractInviteCode(params.get('miniInvite') || params.get('invite') || '');
+        } catch {
+            return '';
+        }
     }
 
     function mount(options: MountOptions) {
@@ -127,8 +164,16 @@
         const rosterBtn = d.getElementById('supabase-mini-roster') as HTMLButtonElement | null;
         const dateInput = d.getElementById('supabase-mini-date') as HTMLInputElement | null;
         const sendBtn = d.getElementById('supabase-mini-send') as HTMLButtonElement | null;
+        const inviteInput = d.getElementById('supabase-mini-invite-input') as HTMLInputElement | null;
+        const inviteBtn = d.getElementById('supabase-mini-invite-btn') as HTMLButtonElement | null;
+        const inviteStatusEl = d.getElementById('supabase-mini-invite-status');
 
         if (dateInput && !dateInput.value) dateInput.value = todayLocalIso();
+
+        const urlInvite = readInviteCodeFromUrl();
+        if (inviteInput && urlInvite && !inviteInput.value) {
+            inviteInput.value = urlInvite;
+        }
 
         let projects: Array<{ saProjectId: string; nombre?: string | null; operatorName?: string | null }> = [];
         let busy = false;
@@ -136,6 +181,7 @@
 
         const client = createClient({
             endpoint: options.endpoint || DEFAULT_ENDPOINT,
+            accessEndpoint: options.accessEndpoint || DEFAULT_ACCESS_ENDPOINT,
             fetchImpl: options.fetchImpl,
             getIdToken: async () => {
                 const user = options.hooks.user();
@@ -151,6 +197,10 @@
             if (statusEl) statusEl.textContent = message;
         }
 
+        function setInviteStatus(message: string) {
+            if (inviteStatusEl) inviteStatusEl.textContent = message;
+        }
+
         function syncDisabled() {
             const signedIn = Boolean(options.hooks.user());
             const hasProject = Boolean(projectSelect && projectSelect.value);
@@ -158,6 +208,8 @@
             if (projectSelect) projectSelect.disabled = busy || !signedIn || projects.length === 0;
             if (rosterBtn) rosterBtn.disabled = busy || !signedIn || !hasProject;
             if (sendBtn) sendBtn.disabled = busy || !signedIn || !hasProject;
+            if (inviteInput) inviteInput.disabled = busy;
+            if (inviteBtn) inviteBtn.disabled = busy || !signedIn;
         }
 
         function renderProjects() {
@@ -176,14 +228,14 @@
             syncDisabled();
         }
 
-        async function runTask(fn: () => Promise<void>) {
+        async function runTask(fn: () => Promise<void>, onError: (msg: string) => void = setStatus) {
             if (busy) return;
             busy = true;
             syncDisabled();
             try {
                 await fn();
             } catch (error: any) {
-                setStatus(error?.message || 'Ocurrió un error al comunicar con Supabase.');
+                onError(error?.message || 'Ocurrió un error al comunicar con Supabase.');
             } finally {
                 busy = false;
                 syncDisabled();
@@ -204,11 +256,40 @@
                 projects = Array.isArray(data?.projects) ? data.projects : [];
                 renderProjects();
                 if (projects.length === 0) {
-                    setStatus('Tu cuenta aún no tiene alta en ninguna obra. Pide al administrador que te agregue en SA → Ajustes → Encargados de Mini.');
+                    setStatus('Tu cuenta aún no tiene alta en ninguna obra. Pega abajo el enlace o código de invitación que te envíe el administrador.');
                 } else {
                     setStatus(`${projects.length} obra(s) autorizada(s) en Supabase.`);
                 }
             });
+        }
+
+        async function requestInvite() {
+            const code = extractInviteCode(inviteInput?.value || '');
+            if (!code) {
+                setInviteStatus('Pega un enlace o código de invitación válido.');
+                return;
+            }
+            let approved = false;
+            await runTask(async () => {
+                setInviteStatus('Enviando solicitud de acceso...');
+                const res = await client.requestInviteAccess(code, true);
+                const obra = res?.obra || 'la obra';
+                if (res?.estado === 'aprobada') {
+                    approved = true;
+                    if (inviteInput) inviteInput.value = '';
+                    setInviteStatus(`Acceso aprobado para ${obra}. Actualizando tus obras...`);
+                } else if (res?.estado === 'pendiente') {
+                    setInviteStatus(`Solicitud enviada para ${obra}. Pide al administrador que la apruebe en SA → Ajustes → Encargados de Mini.`);
+                } else if (res?.estado === 'rechazada' || res?.estado === 'revocada') {
+                    setInviteStatus(`La solicitud para ${obra} fue ${res.estado}. Pide un enlace nuevo al administrador.`);
+                } else {
+                    setInviteStatus(`Estado de solicitud para ${obra}: ${res?.estado || 'registrada'}.`);
+                }
+            }, setInviteStatus);
+
+            if (approved) {
+                await refresh();
+            }
         }
 
         async function pullRoster() {
@@ -259,6 +340,7 @@
         refreshBtn?.addEventListener('click', () => { void refresh(); });
         rosterBtn?.addEventListener('click', () => { void pullRoster(); });
         sendBtn?.addEventListener('click', () => { void sendAttendance(); });
+        inviteBtn?.addEventListener('click', () => { void requestInvite(); });
         projectSelect?.addEventListener('change', () => { syncDisabled(); });
 
         if (typeof options.hooks.subscribe === 'function') {
@@ -283,11 +365,13 @@
         if (currentUid) {
             void refresh();
         } else {
-            setStatus('Inicia sesión con Google para conectar con Supabase.');
+            setStatus(urlInvite
+                ? 'Inicia sesión con Google para solicitar acceso con tu enlace de invitación.'
+                : 'Inicia sesión con Google para conectar con Supabase.');
         }
 
-        return { refresh, pullRoster, sendAttendance, client };
+        return { refresh, pullRoster, sendAttendance, requestInvite, client };
     }
 
-    return { DEFAULT_ENDPOINT, createClient, mount };
+    return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, createClient, mount };
 });
