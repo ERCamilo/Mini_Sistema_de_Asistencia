@@ -86,7 +86,89 @@ test('extractInviteCode y requestInviteAccess envían solicitud destino=mini a a
     });
 });
 
-test('index.html y sw.js incluyen supabase-mini.js, controles de invitación y el panel de sincronización', () => {
+test('sanitizeRosterForReview produce un sobre sa-roster/v1 válido para SaRosterImport con multiposiciones y sueldo autorizado', () => {
+    globalThis.EmployeePositions = require('../employee-positions.js');
+    const SaRosterImport = require('../sa-roster-import.js');
+
+    const serverResponse = {
+        schema: 'sa-roster/v1',
+        version: '1',
+        saProjectId: 'PRJ-TORRE-01',
+        rosterVersion: 'rv-2026-12-15',
+        generatedAt: '2026-12-15T18:00:00.123456+00:00',
+        unchanged: false,
+        obra: 'Torre Norte',
+        employees: [
+            {
+                saEmployeeId: 'EMP-1',
+                number: '001',
+                name: 'Ana Pérez',
+                position: 'Albañil',
+                positions: [
+                    { id: 'POS-1', name: 'Albañil' },
+                    { saPositionId: 'POS-2', name: 'Operador' },
+                    'Ayudante',
+                    { id: 'POS-4', name: 'Cuarto ignorado' }
+                ],
+                sueldo: 1850,
+                paused: false,
+                cardUid: '04AABBCC'
+            },
+            {
+                saEmployeeId: 'EMP-2',
+                number: '002',
+                name: 'Luis Gómez',
+                position: 'Electricista',
+                sueldo: null,
+                paused: true
+            }
+        ]
+    };
+
+    const clean = MiniSupabaseSync.sanitizeRosterForReview(serverResponse, 'PRJ-FALLBACK');
+    assert.equal(clean.version, 1);
+    assert.equal(clean.generatedAt, '2026-12-15T18:00:00.123Z');
+    assert.equal(clean.rosterVersion, 'rv-2026-12-15');
+    assert.equal('unchanged' in clean, false);
+    assert.equal('sueldo' in clean.employees[1], false);
+
+    // Debe pasar la validación estricta de SaRosterImport sin errores.
+    const normalized = SaRosterImport.normalizeSaRoster(clean);
+    assert.equal(normalized.employees.length, 2);
+    assert.deepEqual(normalized.employees[0].positions, [
+        { id: 'POS-1', name: 'Albañil' },
+        { id: 'POS-2', name: 'Operador' },
+        { name: 'Ayudante' }
+    ]);
+    assert.equal(normalized.employees[0].sueldo, '1850');
+
+    // Al aplicar sobre usuarios existentes, actualiza multiposiciones + sueldo autorizado
+    // y conserva el sueldo local cuando el servidor no envía sueldo (sin autorización).
+    const applied = SaRosterImport.applySaRosterToUsers(
+        [
+            { id: 'local-2', saProjectId: 'PRJ-TORRE-01', saEmployeeId: 'EMP-2', number: '002', name: 'Luis Gómez', sueldo: '1500' }
+        ],
+        clean
+    );
+    const ana = applied.users.find(u => u.saEmployeeId === 'EMP-1');
+    const luis = applied.users.find(u => u.saEmployeeId === 'EMP-2');
+    assert.equal(ana.position, 'Albañil');
+    assert.equal(ana.positionSaId, 'POS-1');
+    assert.deepEqual(ana.extraPositions, [
+        { name: 'Operador', saPositionId: 'POS-2' },
+        { name: 'Ayudante' }
+    ]);
+    assert.equal(ana.sueldo, '1850');
+    assert.equal(luis.sueldo, '1500');
+    assert.equal(luis.paused, true);
+
+    assert.throws(
+        () => MiniSupabaseSync.sanitizeRosterForReview({ ...serverResponse, version: '2' }, 'PRJ-TORRE-01'),
+        (err) => err.code === 'PAYLOAD_INVALIDO'
+    );
+});
+
+test('index.html y sw.js incluyen supabase-mini.js, controles de invitación y paridad de envío P2P', () => {
     const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
     const sw = fs.readFileSync(path.resolve('sw.js'), 'utf8');
     assert.match(html, /id="supabase-mini-panel"/);
@@ -96,5 +178,7 @@ test('index.html y sw.js incluyen supabase-mini.js, controles de invitación y e
     assert.match(html, /id="supabase-mini-invite-btn"/);
     assert.match(html, /<script src="\.\/supabase-mini\.js"><\/script>/);
     assert.match(html, /MiniSupabaseSync\.mount\(/);
+    assert.match(html, /sourceId:'mini-supabase'[\s\S]*includeEmployeeProfile:true/);
+    assert.match(html, /payload\?\.rows\?\.some\(r=>r\.status==='present'\)\?payload:null/);
     assert.match(sw, /'\.\/supabase-mini\.js'/);
 });

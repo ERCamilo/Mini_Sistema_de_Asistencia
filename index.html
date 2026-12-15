@@ -3823,10 +3823,9 @@
           deviceId:()=>MiniCloudField.getDeviceIdentity(localStorage).deviceId,
           build:async(projectId,rosterVersion,workDate,deviceId)=>{
             const user=cloudAuth.currentUser;
-            const selected=employeeRepository.getAll().filter(e=>e.saProjectId===projectId);
-            const employees=selected.length>0?selected:employeeRepository.getAll();
-            const payload=AttendanceExport.generateAttendanceSubmission({workDate,saProjectId:projectId,scope:{ownerUid:user?.uid||'mini',siteId:projectId,sourceId:'mini-supabase'},deviceId,rosterVersion,employeeRepository,employees,repository:attendanceRepository,includeRosterCoverage:true,includeUnlinked:true});
-            return payload&&Array.isArray(payload.rows)&&payload.rows.length>0?payload:null;
+            const employees=employeeRepository.getAll().filter(e=>!e.saProjectId||e.saProjectId===projectId);
+            const payload=AttendanceExport.generateAttendanceSubmission({workDate,saProjectId:projectId,scope:{ownerUid:user?.uid||'mini',siteId:projectId,sourceId:'mini-supabase'},deviceId,rosterVersion,employeeRepository,employees,repository:attendanceRepository,includeRosterCoverage:true,includeUnlinked:true,includeEmployeeProfile:true});
+            return payload?.rows?.some(r=>r.status==='present')?payload:null;
           }
         }});
         if(!isLegacyBridge){

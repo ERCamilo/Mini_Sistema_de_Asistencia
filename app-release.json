@@ -1,6 +1,15 @@
 {
-  "version": "2.19.9",
+  "version": "2.19.10",
   "changelog": [
+    {
+      "version": "2.19.10",
+      "date": "2026-12-15",
+      "title": "Personal y asistencia completos con Revisiones",
+      "items": [
+        "Se corrige la revisión del personal recibido desde Revisiones para aceptar todos los puestos y el sueldo autorizado sin errores.",
+        "Al enviar la asistencia diaria a Revisiones ahora viajan también el puesto del día, el sueldo y el personal nuevo agregado en obra."
+      ]
+    },
     {
       "version": "2.19.9",
       "date": "2026-12-15",

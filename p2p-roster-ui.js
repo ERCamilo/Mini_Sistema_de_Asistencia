@@ -3333,8 +3333,11 @@
   root.reviewFirebaseRoster=async payload=>{
     if(!root.SaRosterImport)throw new Error('Validador de personal no disponible.');
     root.SaRosterImport.normalizeSaRoster(payload);
-    const option=document.getElementById('cloud-field-binding')?.selectedOptions?.[0];
-    const contextLabel=option?.dataset.projectId===payload.saProjectId?option.textContent:'SA';
+    const supabaseOption=document.getElementById('supabase-mini-project')?.selectedOptions?.[0];
+    const cloudOption=document.getElementById('cloud-field-binding')?.selectedOptions?.[0];
+    const contextLabel=supabaseOption?.value===payload.saProjectId&&supabaseOption.textContent?.trim()
+      ? supabaseOption.textContent.trim()
+      : (cloudOption?.dataset.projectId===payload.saProjectId?cloudOption.textContent:'SA');
     pendingRoster={text:JSON.stringify(payload),peer:null,transport:'firebase',contextLabel,employeeCount:payload.employees.length};
     shell();connectionsMenu?.review('internet');renderRosterReceived();
   };
