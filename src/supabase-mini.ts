@@ -1,3 +1,12 @@
+declare const MiniCloudField: {
+    makeSendPreview(payload: AttExportSubmissionEnvelope): {
+        present: number;
+        unmarked: number;
+        rows: Array<{ number: string; name: string; label: string }>;
+    };
+    batchFingerprint(payloads: AttExportSubmissionEnvelope[]): string;
+};
+
 (function exposeSupabaseMini(root: any, factory: () => any) {
     const api = factory();
     if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -33,12 +42,20 @@
         fetchImpl?: typeof fetch;
     }
 
+    type Submission = AttExportSubmissionEnvelope;
+    type Receipt = { submissionId: string; deduplicated?: boolean };
+    type BatchItem = {
+        payload: Submission;
+        state: 'ready' | 'sending' | 'received' | 'duplicate' | 'failed';
+        error: string;
+    };
+
     interface MountHooks {
         user: () => AuthUser | null;
         subscribe?: (cb: (user: AuthUser | null) => void) => (() => void) | void;
         review: (roster: any) => Promise<void>;
         applied?: (projectId: string) => { rosterVersion?: string; generatedAt?: string } | null;
-        build: (projectId: string, rosterVersion: string, workDate: string, deviceId: string) => Promise<any>;
+        build: (projectId: string, rosterVersion: string, workDate: string, deviceId: string) => Promise<Submission | null>;
         deviceId?: () => string;
         openModal?: () => void;
     }
@@ -251,6 +268,73 @@
         return roster;
     }
 
+    function prepareBatch(payloads: Array<Submission | null>): BatchItem[] {
+        const batch: BatchItem[] = [];
+        for (const payload of payloads) {
+            if (payload?.rows.some(row => row.status === 'present')) {
+                batch.push({ payload, state: 'ready', error: '' });
+            }
+        }
+        return batch;
+    }
+
+    // The server deduplicates by UUID and a hash of the entire envelope, including capturedAt.
+    async function reuseSubmission(payload: Submission, storage: Pick<Storage, 'getItem' | 'setItem'>): Promise<Submission> {
+        const { submissionId, capturedAt, ...content } = payload;
+        const key = 'mini-supabase-v1:' + JSON.stringify([payload.scope.ownerUid, payload.deviceId, payload.saProjectId, payload.workDate]);
+        const bytes = new TextEncoder().encode(JSON.stringify(content));
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        function reserve() {
+            const raw = storage.getItem(key);
+            if (raw) {
+                const saved = JSON.parse(raw);
+                if (saved?.hash === hash && typeof saved.submissionId === 'string' && typeof saved.capturedAt === 'string') {
+                    return { ...payload, submissionId: saved.submissionId, capturedAt: saved.capturedAt };
+                }
+            }
+            storage.setItem(key, JSON.stringify({ hash, submissionId, capturedAt }));
+            return payload;
+        }
+        return globalThis.navigator?.locks ? navigator.locks.request(key, reserve) : reserve();
+    }
+
+    function pending(item: BatchItem) {
+        return item.state === 'ready' || item.state === 'failed';
+    }
+
+    async function sendBatch(
+        batch: BatchItem[],
+        submit: (payload: Submission) => Promise<Receipt>,
+        options: {
+            signal?: AbortSignal;
+            update?: (item: BatchItem) => void;
+            storage?: Pick<Storage, 'getItem' | 'setItem'>;
+        } = {}
+    ) {
+        const { signal, update, storage } = options;
+        for (const item of batch) {
+            if (signal?.aborted) break;
+            if (!pending(item)) continue;
+            item.state = 'sending';
+            item.error = '';
+            update?.(item);
+            try {
+                if (storage) item.payload = await reuseSubmission(item.payload, storage);
+                if (signal?.aborted) break;
+                const result = await submit(item.payload);
+                if (result?.submissionId !== item.payload.submissionId) {
+                    throw new Error('Falta el comprobante de recepción. Reintenta el envío.');
+                }
+                item.state = result.deduplicated ? 'duplicate' : 'received';
+            } catch (error) {
+                item.state = 'failed';
+                item.error = error instanceof Error ? error.message : 'No se pudo enviar.';
+            }
+            if (!signal?.aborted) update?.(item);
+        }
+    }
+
     function mount(options: MountOptions) {
         const d = options.document;
         const panel = d.getElementById('supabase-mini-panel');
@@ -264,6 +348,9 @@
         const rosterBtn = d.getElementById('supabase-mini-roster') as HTMLButtonElement | null;
         const dateInput = d.getElementById('supabase-mini-date') as HTMLInputElement | null;
         const sendBtn = d.getElementById('supabase-mini-send') as HTMLButtonElement | null;
+        const previewBtn = d.getElementById('supabase-mini-preview') as HTMLButtonElement | null;
+        const summary = d.getElementById('supabase-mini-summary');
+        const results = d.getElementById('supabase-mini-results');
         const inviteDetails = d.getElementById('supabase-mini-invite-details') as HTMLDetailsElement | null;
         const scanBtn = d.getElementById('supabase-mini-scan-btn') as HTMLButtonElement | null;
         const scannerBox = d.getElementById('supabase-mini-scanner') as HTMLElement | null;
@@ -286,7 +373,14 @@
         let projects: Array<{ saProjectId: string; nombre?: string | null; operatorName?: string | null }> = [];
         let busy = false;
         let currentUid: string | null = null;
+        let refreshAfterTask = false;
         let lastPreviewedCode = '';
+        let batch: BatchItem[] = [];
+        let batchScope = '';
+        let sending: AbortController | undefined;
+        const dayPicker = dateInput && MiniAttendanceDays.mount({
+            document: d, input: dateInput, prefix: 'supabase-mini', changed: resetBatch
+        });
 
         const client = createClient({
             endpoint: options.endpoint || DEFAULT_ENDPOINT,
@@ -321,7 +415,21 @@
             if (refreshBtn) refreshBtn.disabled = busy || !signedIn;
             if (projectSelect) projectSelect.disabled = busy || !signedIn || projects.length === 0;
             if (rosterBtn) rosterBtn.disabled = busy || !signedIn || !hasProject;
-            if (sendBtn) sendBtn.disabled = busy || !signedIn || !hasProject;
+            const locked = busy || !signedIn || !hasProject;
+            dayPicker?.setDisabled(locked);
+            if (previewBtn) {
+                previewBtn.disabled = locked || !!dayPicker?.host.querySelector('[data-error]');
+                previewBtn.textContent = batch.length ? 'Actualizar vista previa' : 'Revisar asistencia';
+                previewBtn.classList.toggle('btn-secondary', !!batch.length);
+                previewBtn.classList.toggle('btn-primary', !batch.length);
+            }
+            if (sendBtn) {
+                const count = batch.filter(pending).length;
+                sendBtn.hidden = !count && !sending;
+                sendBtn.disabled = locked || !count;
+                const action = batch.some(item => item.state === 'failed') ? 'Reintentar' : 'Enviar';
+                sendBtn.textContent = sending ? 'Enviando…' : `${action} ${count} ${count === 1 ? 'día' : 'días'} a Revisiones`;
+            }
             if (inviteInput) inviteInput.disabled = busy;
             if (inviteBtn) inviteBtn.disabled = busy || !signedIn;
         }
@@ -343,6 +451,7 @@
             if (prev && projects.some(p => p.saProjectId === prev)) {
                 projectSelect.value = prev;
             }
+            if (prev !== projectSelect.value) resetBatch();
             if (inviteDetails && projects.length === 0 && options.hooks.user()) {
                 inviteDetails.open = true;
             }
@@ -360,6 +469,10 @@
             } finally {
                 busy = false;
                 syncDisabled();
+                if (refreshAfterTask) {
+                    refreshAfterTask = false;
+                    void refresh();
+                }
             }
         }
 
@@ -401,12 +514,13 @@
             await runTask(async () => {
                 setStatus('Consultando tus obras autorizadas...');
                 const data = await client.me();
+                if (user.uid !== options.hooks.user()?.uid) return;
                 projects = Array.isArray(data?.projects) ? data.projects : [];
                 renderProjects();
                 if (projects.length === 0) {
                     setStatus('Aún no tienes una obra asignada. Usa el enlace o código de invitación abajo.');
                 } else {
-                    setStatus(`${projects.length} obra(s) lista(s) para sincronizar.`);
+                    setStatus('');
                 }
             });
             if (extractInviteCode(inviteInput?.value || '')) {
@@ -461,32 +575,151 @@
             });
         }
 
-        async function sendAttendance() {
-            const projectId = projectSelect?.value || '';
-            const workDate = dateInput?.value || '';
-            if (!projectId) return;
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(workDate)) {
-                setStatus('Elige una fecha válida antes de enviar.');
+        function resetBatch() {
+            sending?.abort();
+            sending = undefined;
+            batch = [];
+            batchScope = '';
+            results?.replaceChildren();
+            if (summary) summary.textContent = '';
+            syncDisabled();
+        }
+
+        function scope() {
+            return JSON.stringify([options.hooks.user()?.uid, projectSelect?.value, dayPicker?.dates()]);
+        }
+
+        async function buildDays(dates: string[]) {
+            const projectId = projectSelect?.value;
+            const uid = options.hooks.user()?.uid;
+            if (!uid || !projectId) throw createApiError('AUTH_REQUIRED');
+            const version = options.hooks.applied?.(projectId)?.rosterVersion || 'unversioned';
+            const device = options.hooks.deviceId?.() || 'mini-web';
+            const payloads = [];
+            for (const date of dates) {
+                const payload = await options.hooks.build(projectId, version, date, device);
+                if (options.hooks.user()?.uid !== uid || projectSelect?.value !== projectId) throw createApiError('AUTH_CHANGED');
+                if (payload && (payload.workDate !== date || payload.saProjectId !== projectId || payload.scope.ownerUid !== uid)) {
+                    throw createApiError('PAYLOAD_INVALIDO');
+                }
+                payloads.push(payload);
+            }
+            return prepareBatch(payloads);
+        }
+
+        function showPreview(dates: string[]) {
+            if (!results || !summary) return;
+            results.replaceChildren();
+            const empty = dates.filter(date => !batch.some(item => item.payload.workDate === date));
+            if (!batch.length) {
+                summary.textContent = 'No hay asistencia registrada en las fechas seleccionadas.';
                 return;
             }
+            const project = projectSelect?.selectedOptions[0]?.textContent;
+            summary.textContent = `${project} · ${batch.length} ${batch.length === 1 ? 'día con asistencia' : 'días con asistencia'}`;
+            if (empty.length) {
+                const skipped = d.createElement('p');
+                skipped.textContent = 'Se omiten por falta de asistencia: ' + empty.map(MiniAttendanceDays.formatDate).join(', ');
+                results.append(skipped);
+            }
+            for (const { payload } of batch) {
+                const day = d.createElement('details');
+                const title = d.createElement('summary');
+                const status = d.createElement('span');
+                status.id = 'supabase-result-' + payload.workDate;
+                const preview = MiniCloudField.makeSendPreview(payload);
+                const count = preview.present === 1 ? '1 presente' : `${preview.present} presentes`;
+                title.textContent = `${MiniAttendanceDays.formatDate(payload.workDate)} · ${count}`;
+                day.append(title);
+                for (const person of preview.rows) {
+                    const row = d.createElement('div');
+                    const name = d.createElement('span');
+                    const hours = d.createElement('strong');
+                    name.textContent = `#${person.number} ${person.name}`;
+                    hours.textContent = person.label;
+                    row.append(name, hours);
+                    day.append(row);
+                }
+                if (payload.excludedCount) {
+                    const excluded = d.createElement('p');
+                    excluded.textContent = `Registros excluidos: ${payload.excludedCount}`;
+                    results.append(excluded);
+                }
+                results.append(day, status);
+            }
+        }
+
+        async function previewAttendance() {
+            if (!dayPicker) return;
             await runTask(async () => {
-                const applied = options.hooks.applied ? options.hooks.applied(projectId) : null;
-                const rosterVersion = applied?.rosterVersion || 'unversioned';
-                const deviceId = options.hooks.deviceId ? options.hooks.deviceId() : 'mini-web';
-                setStatus('Preparando asistencia...');
-                const payload = await options.hooks.build(projectId, rosterVersion, workDate, deviceId);
-                if (!payload) {
-                    setStatus('No hay asistencia registrada para esta fecha.');
-                    return;
-                }
-                setStatus('Enviando asistencia...');
-                const res = await client.submitAttendance(payload);
-                if (res?.deduplicated) {
-                    setStatus(`La asistencia del ${workDate} ya estaba registrada (${res.rowCount} filas).`);
-                } else {
-                    setStatus(`Asistencia del ${workDate} enviada (${res?.rowCount ?? payload.rows?.length ?? 0} filas).`);
-                }
+                resetBatch();
+                const dates = dayPicker.dates();
+                const selected = scope();
+                const prepared = await buildDays(dates);
+                if (scope() !== selected) return;
+                batch = prepared;
+                batchScope = selected;
+                showPreview(dates);
+            }, message => {
+                resetBatch();
+                if (summary) summary.textContent = message;
             });
+        }
+
+        function showProgress(item: BatchItem) {
+            const result = d.getElementById('supabase-result-' + item.payload.workDate);
+            if (!result || !summary) return;
+            const labels = {
+                ready: '', sending: 'Enviando…', received: 'Recibido en Supabase',
+                duplicate: 'Ya recibido en Supabase', failed: 'Pendiente · ' + item.error
+            };
+            result.dataset.state = item.state;
+            result.textContent = labels[item.state];
+            const received = batch.filter(day => day.state === 'received' || day.state === 'duplicate').length;
+            const failed = batch.filter(day => day.state === 'failed').length;
+            summary.textContent = `Días recibidos: ${received} de ${batch.length}`
+                + (failed ? ` · Pendientes: ${failed}` : '');
+        }
+
+        async function sendAttendance() {
+            if (!dayPicker || !batch.some(pending)) return;
+            await runTask(async () => {
+                if (scope() !== batchScope) {
+                    resetBatch();
+                    throw new Error('Revisa la obra y las fechas antes de enviar.');
+                }
+                const dates = dayPicker.dates();
+                const current = await buildDays(dates);
+                const fingerprint = (items: BatchItem[]) => MiniCloudField.batchFingerprint(items.map(item => item.payload));
+                if (scope() !== batchScope) return;
+                if (fingerprint(current) !== fingerprint(batch)) {
+                    resetBatch();
+                    throw new Error('La asistencia cambió. Vuelve a revisarla antes de enviar.');
+                }
+                const controller = new AbortController();
+                sending = controller;
+                syncDisabled();
+                try {
+                    await sendBatch(batch, async payload => {
+                        if (scope() !== batchScope) throw createApiError('AUTH_CHANGED');
+                        const request = new AbortController();
+                        const abort = () => request.abort();
+                        const timer = setTimeout(abort, 20000);
+                        controller.signal.addEventListener('abort', abort, { once: true });
+                        try {
+                            return await client.submitAttendance({ ...payload }, null, request.signal);
+                        } catch (error) {
+                            if (request.signal.aborted) throw new Error('Se agotó el tiempo de espera. Reintenta esta fecha.');
+                            throw error;
+                        } finally {
+                            clearTimeout(timer);
+                            controller.signal.removeEventListener('abort', abort);
+                        }
+                    }, { signal: controller.signal, update: showProgress, storage: localStorage });
+                } finally {
+                    sending = undefined;
+                }
+            }, message => { if (summary) summary.textContent = message; });
         }
 
         let scanStream: MediaStream | null = null;
@@ -560,23 +793,26 @@
 
         refreshBtn?.addEventListener('click', () => { void refresh(); });
         rosterBtn?.addEventListener('click', () => { void pullRoster(); });
+        previewBtn?.addEventListener('click', () => { void previewAttendance(); });
         sendBtn?.addEventListener('click', () => { void sendAttendance(); });
         inviteBtn?.addEventListener('click', () => { void requestInvite(); });
         scanBtn?.addEventListener('click', () => { void startQrScanner(); });
         scanStopBtn?.addEventListener('click', () => { stopQrScanner(); });
-        projectSelect?.addEventListener('change', () => { syncDisabled(); });
+        projectSelect?.addEventListener('change', resetBatch);
 
         if (typeof options.hooks.subscribe === 'function') {
             options.hooks.subscribe(user => {
                 const nextUid = user?.uid || null;
                 if (nextUid !== currentUid) {
                     currentUid = nextUid;
+                    projects = [];
+                    resetBatch();
+                    renderProjects();
                     lastPreviewedCode = '';
                     if (nextUid) {
-                        void refresh();
+                        if (busy) refreshAfterTask = true;
+                        else void refresh();
                     } else {
-                        projects = [];
-                        renderProjects();
                         setStatus(urlInvite
                             ? 'Tienes una invitación lista. Inicia sesión con Google arriba para unirte a la obra.'
                             : 'Inicia sesión con Google para sincronizar tu obra.');
@@ -599,8 +835,8 @@
                 : 'Inicia sesión con Google para sincronizar tu obra.');
         }
 
-        return { refresh, pullRoster, sendAttendance, requestInvite, client };
+        return { refresh, pullRoster, previewAttendance, sendAttendance, requestInvite, client };
     }
 
-    return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, sanitizeRosterForReview, createClient, mount };
+    return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, sanitizeRosterForReview, createClient, prepareBatch, reuseSubmission, sendBatch, mount };
 });

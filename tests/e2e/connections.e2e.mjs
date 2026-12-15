@@ -1060,3 +1060,80 @@ for (const theme of ['light', 'dark']) test(`full app restore contrast ${theme}:
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test('Supabase por período permite omitir días y reintentar solo la fecha pendiente', async () => {
+  const { page, context, errors } = await openCustomDomainApplication(360);
+  const attempts = [];
+  try {
+    await page.route('**/functions/v1/mini-api', async route => {
+      const { action, payload } = route.request().postDataJSON();
+      if (action === 'me') {
+        return route.fulfill({ json: { ok: true, data: { projects: [
+          { saProjectId: 'P1', nombre: 'Torre Norte' }, { saProjectId: 'P2', nombre: 'Torre Sur' }
+        ] } } });
+      }
+      assert.equal(action, 'submit_attendance');
+      attempts.push(payload);
+      if (attempts.length === 1) return route.abort();
+      return route.fulfill({ json: { ok: true, data: { submissionId: payload.submissionId } } });
+    });
+    await page.waitForFunction(() => localDbReady);
+    await page.evaluate(async () => {
+      firebase.app('mini-field').auth().currentUser = { uid: 'field-user', getIdToken: async () => 'fixture' };
+      localStorage.setItem('users', JSON.stringify([
+        { id: 'a', number: '001', name: 'Ana Pérez', saProjectId: 'P1', saEmployeeId: 'EMP-1' },
+        { id: 'b', number: '002', name: 'Luis', saProjectId: 'P2', saEmployeeId: 'EMP-2' }
+      ]));
+      for (const date of ['2026-12-01', '2026-12-03', '2026-12-04']) {
+        attendanceRepository.setRecord('a', date, 'present', 8);
+        attendanceRepository.setRecord('b', date, 'present', 6);
+      }
+      await window.miniSupabaseSyncView.refresh();
+    });
+    await page.click('#btn-attendance-link');
+    const panel = page.locator('#supabase-mini-panel');
+    await panel.getByRole('button', { name: 'Varios días' }).click();
+    await panel.locator('#supabase-mini-date-from').fill('2026-12-01');
+    await panel.locator('#supabase-mini-date-to').fill('2026-12-04');
+    await panel.locator('[data-attendance-day="2026-12-03"]').uncheck();
+    await panel.locator('#supabase-mini-preview').click();
+    const results = panel.locator('#supabase-mini-results');
+    await results.getByText(/Se omiten/).waitFor();
+    assert.equal(await results.locator('details').count(), 2);
+    await results.locator('summary').first().click();
+    assert.match(await results.innerText(), /Ana Pérez/);
+    assert.doesNotMatch(await results.innerText(), /Luis/);
+    assert.equal(attempts.length, 0);
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await panel.getByRole('button', { name: 'Enviar 2 días a Revisiones' }).click();
+    await panel.getByRole('button', { name: 'Reintentar 1 día a Revisiones' }).click();
+    await panel.getByText('Días recibidos: 2 de 2').waitFor();
+    assert.deepEqual(attempts.map(p => p.workDate), ['2026-12-01', '2026-12-04', '2026-12-01']);
+    assert.deepEqual(attempts[0], attempts[2]);
+    assert.ok(attempts.every(p => p.saProjectId === 'P1' && p.scope.sourceId === 'mini-supabase' && p.rows.length === 1));
+    await panel.locator('#supabase-mini-date-to').fill('2027-01-01');
+    await panel.getByText('Elige un intervalo de hasta 31 días.').waitFor();
+    assert.equal(await results.locator('details').count(), 0);
+    await panel.getByRole('button', { name: 'Un día', exact: true }).click();
+    await panel.locator('#supabase-mini-date').fill('2026-12-04');
+    await panel.locator('#supabase-mini-preview').click();
+    await page.evaluate(() => attendanceRepository.setRecord('a', '2026-12-04', 'present', 5));
+    await panel.locator('#supabase-mini-send').click();
+    await panel.getByText(/La asistencia cambió/).waitFor();
+    assert.equal(attempts.length, 3);
+    await panel.locator('#supabase-mini-preview').click();
+    await panel.getByRole('button', { name: 'Enviar 1 día a Revisiones' }).click();
+    await panel.getByText('Días recibidos: 1 de 1').waitFor();
+    assert.equal(attempts[3].rows[0].normalHours, 5);
+    assert.notEqual(attempts[3].submissionId, attempts[1].submissionId);
+    await panel.locator('#supabase-mini-preview').click();
+    await panel.getByRole('button', { name: 'Enviar 1 día a Revisiones' }).click();
+    await panel.getByText('Días recibidos: 1 de 1').waitFor();
+    assert.deepEqual(attempts[4], attempts[3]);
+    await panel.locator('#supabase-mini-project').selectOption('P2');
+    assert.equal(await results.locator('details').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
