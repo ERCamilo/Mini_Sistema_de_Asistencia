@@ -3761,6 +3761,13 @@
                     <label for="supabase-mini-date">Fecha de asistencia (Supabase)</label>
                     <input type="date" id="supabase-mini-date" class="search-input">
                     <button type="button" id="supabase-mini-send" class="btn-full btn-primary">Enviar asistencia a Supabase</button>
+                    <details class="firebase-link-details">
+                        <summary>Unirse a una obra con enlace o código de invitación</summary>
+                        <label for="supabase-mini-invite-input">Enlace o código de invitación</label>
+                        <input type="text" id="supabase-mini-invite-input" class="search-input" placeholder="Pega el enlace o código de SA">
+                        <button type="button" id="supabase-mini-invite-btn" class="btn-full btn-secondary">Solicitar acceso a esta obra</button>
+                        <p id="supabase-mini-invite-status" class="firebase-link-status" aria-live="polite"></p>
+                    </details>
                 </section>
                 <button type="button" id="firebase-link-cancel" class="btn-full btn-secondary" onclick="closeModal('firebase-link-modal')">Volver a Mini</button>
             </div>

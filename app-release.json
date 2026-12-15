@@ -1,6 +1,14 @@
 {
-  "version": "2.19.4",
+  "version": "2.19.5",
   "changelog": [
+    {
+      "version": "2.19.5",
+      "date": "2026-12-15",
+      "title": "Unirse a una obra con enlace o código de invitación",
+      "items": [
+        "En Conexiones → Sincronización con Supabase ahora puedes pegar un enlace o código de invitación generado en SA (o abrir el enlace directamente) para pedir acceso como encargado sin compartir códigos técnicos UID."
+      ]
+    },
     {
       "version": "2.19.4",
       "date": "2026-12-15",

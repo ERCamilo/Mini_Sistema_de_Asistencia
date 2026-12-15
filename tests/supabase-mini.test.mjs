@@ -58,10 +58,40 @@ test('createClient traduce errores de negocio NO_AUTORIZADO y PERIODO_CERRADO', 
     );
 });
 
-test('index.html y sw.js incluyen supabase-mini.js y el panel de sincronización', () => {
+test('extractInviteCode y requestInviteAccess envían solicitud destino=mini a acceso-api', async () => {
+    const calls = [];
+    const code = '11111111-1111-4111-8111-111111111111';
+    assert.equal(MiniSupabaseSync.extractInviteCode(`https://miniasist.erlin.do/?miniInvite=${code}`), code);
+    assert.equal(MiniSupabaseSync.extractInviteCode(code), code);
+    assert.equal(MiniSupabaseSync.extractInviteCode('codigo-malo'), '');
+
+    const client = MiniSupabaseSync.createClient({
+        endpoint: 'https://example.supabase.co/functions/v1/mini-api',
+        accessEndpoint: 'https://example.supabase.co/functions/v1/acceso-api',
+        getIdToken: async () => 'tok-google',
+        fetchImpl: async (url, init) => {
+            calls.push({ url, body: JSON.parse(init.body) });
+            return { ok: true, status: 200, json: async () => ({ ok: true, data: { obra: 'Torre Norte', estado: 'pendiente' } }) };
+        }
+    });
+
+    const res = await client.requestInviteAccess(`https://miniasist.erlin.do/?miniInvite=${code}`, true);
+    assert.equal(res.estado, 'pendiente');
+    assert.equal(calls[0].url, 'https://example.supabase.co/functions/v1/acceso-api');
+    assert.deepEqual(calls[0].body, {
+        action: 'request_access',
+        codigo: code,
+        destino: 'mini',
+        enviar: true
+    });
+});
+
+test('index.html y sw.js incluyen supabase-mini.js, controles de invitación y el panel de sincronización', () => {
     const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
     const sw = fs.readFileSync(path.resolve('sw.js'), 'utf8');
     assert.match(html, /id="supabase-mini-panel"/);
+    assert.match(html, /id="supabase-mini-invite-input"/);
+    assert.match(html, /id="supabase-mini-invite-btn"/);
     assert.match(html, /<script src="\.\/supabase-mini\.js"><\/script>/);
     assert.match(html, /MiniSupabaseSync\.mount\(/);
     assert.match(sw, /'\.\/supabase-mini\.js'/);
