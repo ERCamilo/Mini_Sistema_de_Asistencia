@@ -3752,21 +3752,29 @@
                       <button type="button" id="cloud-field-leave-cancel" class="btn-full btn-secondary">Cancelar</button>
                     </section>
                 </section>
-                <section id="supabase-mini-panel" hidden aria-label="Sincronización con Supabase">
-                    <h3>Sincronización con Supabase</h3>
-                    <p id="supabase-mini-status" class="firebase-link-status" aria-live="polite"></p>
-                    <button type="button" id="supabase-mini-refresh" class="btn-full btn-secondary">Actualizar obras de Supabase</button>
-                    <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada en Supabase"></select>
-                    <button type="button" id="supabase-mini-roster" class="btn-full btn-primary">Recibir personal desde Supabase</button>
-                    <label for="supabase-mini-date">Fecha de asistencia (Supabase)</label>
-                    <input type="date" id="supabase-mini-date" class="search-input">
-                    <button type="button" id="supabase-mini-send" class="btn-full btn-primary">Enviar asistencia a Supabase</button>
-                    <details class="firebase-link-details">
-                        <summary>Unirse a una obra con enlace o código de invitación</summary>
-                        <label for="supabase-mini-invite-input">Enlace o código de invitación</label>
-                        <input type="text" id="supabase-mini-invite-input" class="search-input" placeholder="Pega el enlace o código de SA">
-                        <button type="button" id="supabase-mini-invite-btn" class="btn-full btn-secondary">Solicitar acceso a esta obra</button>
-                        <p id="supabase-mini-invite-status" class="firebase-link-status" aria-live="polite"></p>
+                <section id="supabase-mini-panel" hidden aria-label="Sincronización con Supabase" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+                    <div style="padding:12px;border-radius:12px;background:rgba(15,23,42,0.06);border:1px solid rgba(100,116,139,0.22);display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <h3 style="margin:0;font-size:1rem;">Obra conectada</h3>
+                            <button type="button" id="supabase-mini-refresh" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;border-radius:8px;">Actualizar</button>
+                        </div>
+                        <p id="supabase-mini-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
+                        <div id="supabase-mini-work" hidden style="display:flex;flex-direction:column;gap:8px;">
+                            <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada en Supabase"></select>
+                            <button type="button" id="supabase-mini-roster" class="btn-full btn-primary">Recibir personal</button>
+                            <label for="supabase-mini-date" style="font-size:0.85rem;margin-top:4px;">Fecha de asistencia</label>
+                            <input type="date" id="supabase-mini-date" class="search-input">
+                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary">Enviar asistencia del día</button>
+                        </div>
+                    </div>
+                    <details id="supabase-mini-invite-details" class="firebase-link-details" style="padding:12px;border-radius:12px;">
+                        <summary style="font-weight:600;cursor:pointer;">Unirse a una obra con enlace o QR</summary>
+                        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+                            <label for="supabase-mini-invite-input" style="font-size:0.85rem;">Enlace o código de invitación</label>
+                            <input type="text" id="supabase-mini-invite-input" class="search-input" placeholder="Pega el enlace o código de invitación">
+                            <button type="button" id="supabase-mini-invite-btn" class="btn-full btn-primary">Solicitar acceso a esta obra</button>
+                            <p id="supabase-mini-invite-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
+                        </div>
                     </details>
                 </section>
                 <button type="button" id="firebase-link-cancel" class="btn-full btn-secondary" onclick="closeModal('firebase-link-modal')">Volver a Mini</button>
@@ -3789,10 +3797,17 @@
       try{
         const cloudConfig=MiniFirebaseLink.validateConfig(window.MiniFirebaseFieldConfig,location.origin);
         const cloudAuth=firebase.app('mini-field').auth();
-        document.getElementById('cloud-field-panel').hidden=false;
+        const isLegacyBridge=cloudConfig.endpoint==='https://firebase-bridge-test.erlin.do';
+        if(isLegacyBridge){
+          const legacyCode=document.getElementById('firebase-link-code');
+          const legacyReview=document.getElementById('firebase-link-review');
+          if(legacyCode)legacyCode.hidden=true;
+          if(legacyReview)legacyReview.hidden=true;
+        }
         window.miniSupabaseSyncView=MiniSupabaseSync.mount({document,hooks:{
           user:()=>cloudAuth.currentUser,
           subscribe:fn=>cloudAuth.onAuthStateChanged(fn),
+          openModal:()=>{if(typeof openModal==='function')openModal('firebase-link-modal');},
           review:async roster=>{await window.reviewFirebaseRoster(roster);},
           applied:projectId=>window.MiniP2PRosterVersions?.getGuard().getLastApplied(projectId)||null,
           deviceId:()=>MiniCloudField.getDeviceIdentity(localStorage).deviceId,
@@ -3804,6 +3819,8 @@
             return payload&&Array.isArray(payload.rows)&&payload.rows.length>0?payload:null;
           }
         }});
+        if(!isLegacyBridge){
+        document.getElementById('cloud-field-panel').hidden=false;
         window.miniCloudFieldView=MiniCloudField.mount({document,endpoint:cloudConfig.endpoint,hooks:{
           user:()=>cloudAuth.currentUser,
           subscribe:fn=>cloudAuth.onAuthStateChanged(fn),
@@ -3834,6 +3851,7 @@
             return payload?.rows.some(r=>r.status==='present')?payload:null;
           }
         }});
+        }
       }catch(e){document.getElementById('cloud-field-status').textContent='La conexión requiere una configuración válida.';}
     }
     </script>

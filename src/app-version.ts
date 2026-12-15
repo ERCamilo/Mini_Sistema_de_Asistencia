@@ -17,8 +17,9 @@ interface AppVersionPolicy {
   if (root) root.MiniAppVersion = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   // BEGIN VERSION POLICY
-  const APP_VERSION = '2.19.5';
+  const APP_VERSION = '2.19.6';
   const CHANGELOG: AppRelease[] = [
+    { version: '2.19.6', date: '2026-12-15', title: 'Conexiones más claras y apertura directa desde invitaciones', items: ['Al abrir un enlace o código QR de invitación, Mini abre directamente la pantalla de conexión con tu obra lista para solicitar acceso.', 'Se simplificó la pantalla de Conexiones eliminando controles antiguos que ya no se usan.'] },
     { version: '2.19.5', date: '2026-12-15', title: 'Unirse a una obra con enlace o código de invitación', items: ['En Conexiones ahora puedes pegar un enlace o código de invitación del administrador (o abrir el enlace directamente) para pedir acceso como encargado de la obra.'] },
     { version: '2.19.4', date: '2026-12-15', title: 'Sincronización con Supabase (personal y asistencia)', items: ['Desde Conexiones ahora puedes recibir el personal actualizado desde Supabase y enviar la asistencia diaria directamente a la obra donde tengas alta como encargado de Mini.'] },
     { version: '2.19.3', date: '2026-11-30', title: 'Ajustes organizados y reportes de asistencia', items: ['Encuentra respaldo, almacenamiento y ayuda en categorías de Más, con accesos directos a Conexiones y Reportes.', 'Consulta una vista previa plegable por resumen o semana y elige el período y las personas antes de exportar.', 'Descarga PDF, Excel o CSV, incluso sin conexión. En un navegador compatible, comparte PDF o CSV desde las opciones del archivo.', 'Comida conserva sus accesos y el tutorial Liberar espacio muestra la nueva ruta de ajustes.'] },

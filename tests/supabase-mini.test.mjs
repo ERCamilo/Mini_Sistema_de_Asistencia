@@ -54,7 +54,7 @@ test('createClient traduce errores de negocio NO_AUTORIZADO y PERIODO_CERRADO', 
 
     await assert.rejects(
         () => client.getRoster('PRJ-1'),
-        (err) => err.code === 'NO_AUTORIZADO' && err.status === 403 && /alta como encargado/i.test(err.message)
+        (err) => err.code === 'NO_AUTORIZADO' && err.status === 403 && /no tiene acceso/i.test(err.message)
     );
 });
 
