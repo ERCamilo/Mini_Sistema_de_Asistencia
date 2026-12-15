@@ -6,7 +6,7 @@
       "date": "2026-12-15",
       "title": "Unirse a una obra con enlace o código de invitación",
       "items": [
-        "En Conexiones → Sincronización con Supabase ahora puedes pegar un enlace o código de invitación generado en SA (o abrir el enlace directamente) para pedir acceso como encargado sin compartir códigos técnicos UID."
+        "En Conexiones ahora puedes pegar un enlace o código de invitación del administrador (o abrir el enlace directamente) para pedir acceso como encargado de la obra."
       ]
     },
     {
