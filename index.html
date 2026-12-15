@@ -3752,6 +3752,16 @@
                       <button type="button" id="cloud-field-leave-cancel" class="btn-full btn-secondary">Cancelar</button>
                     </section>
                 </section>
+                <section id="supabase-mini-panel" hidden aria-label="Sincronización con Supabase">
+                    <h3>Sincronización con Supabase</h3>
+                    <p id="supabase-mini-status" class="firebase-link-status" aria-live="polite"></p>
+                    <button type="button" id="supabase-mini-refresh" class="btn-full btn-secondary">Actualizar obras de Supabase</button>
+                    <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada en Supabase"></select>
+                    <button type="button" id="supabase-mini-roster" class="btn-full btn-primary">Recibir personal desde Supabase</button>
+                    <label for="supabase-mini-date">Fecha de asistencia (Supabase)</label>
+                    <input type="date" id="supabase-mini-date" class="search-input">
+                    <button type="button" id="supabase-mini-send" class="btn-full btn-primary">Enviar asistencia a Supabase</button>
+                </section>
                 <button type="button" id="firebase-link-cancel" class="btn-full btn-secondary" onclick="closeModal('firebase-link-modal')">Volver a Mini</button>
             </div>
         </div>
@@ -3765,13 +3775,28 @@
     <script src="./organization-share.js"></script>
     <script src="./connection-notifications.js"></script>
     <script src="./cloud-field.js"></script>
-    <script>window.miniFirebaseLinkView=MiniFirebaseLink.mount({document, sdk:window.firebase, config:window.MiniFirebaseFieldConfig, origin:location.origin,onLinked:()=>{void window.miniCloudFieldView?.refresh();}});</script>
+    <script src="./supabase-mini.js"></script>
+    <script>window.miniFirebaseLinkView=MiniFirebaseLink.mount({document, sdk:window.firebase, config:window.MiniFirebaseFieldConfig, origin:location.origin,onLinked:()=>{void window.miniCloudFieldView?.refresh();void window.miniSupabaseSyncView?.refresh();}});</script>
     <script>
     if(window.MiniFirebaseFieldConfig){
       try{
         const cloudConfig=MiniFirebaseLink.validateConfig(window.MiniFirebaseFieldConfig,location.origin);
         const cloudAuth=firebase.app('mini-field').auth();
         document.getElementById('cloud-field-panel').hidden=false;
+        window.miniSupabaseSyncView=MiniSupabaseSync.mount({document,hooks:{
+          user:()=>cloudAuth.currentUser,
+          subscribe:fn=>cloudAuth.onAuthStateChanged(fn),
+          review:async roster=>{await window.reviewFirebaseRoster(roster);},
+          applied:projectId=>window.MiniP2PRosterVersions?.getGuard().getLastApplied(projectId)||null,
+          deviceId:()=>MiniCloudField.getDeviceIdentity(localStorage).deviceId,
+          build:async(projectId,rosterVersion,workDate,deviceId)=>{
+            const user=cloudAuth.currentUser;
+            const selected=employeeRepository.getAll().filter(e=>e.saProjectId===projectId);
+            const employees=selected.length>0?selected:employeeRepository.getAll();
+            const payload=AttendanceExport.generateAttendanceSubmission({workDate,saProjectId:projectId,scope:{ownerUid:user?.uid||'mini',siteId:projectId,sourceId:'mini-supabase'},deviceId,rosterVersion,employeeRepository,employees,repository:attendanceRepository,includeRosterCoverage:true,includeUnlinked:true});
+            return payload&&Array.isArray(payload.rows)&&payload.rows.length>0?payload:null;
+          }
+        }});
         window.miniCloudFieldView=MiniCloudField.mount({document,endpoint:cloudConfig.endpoint,hooks:{
           user:()=>cloudAuth.currentUser,
           subscribe:fn=>cloudAuth.onAuthStateChanged(fn),
