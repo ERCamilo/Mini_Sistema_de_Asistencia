@@ -1,0 +1,6 @@
+# Máquinas de estados propuestas
+Cuenta: desconocida → sin sesión/autenticada; cambio de UID invalida operaciones UI y aísla cola.
+Acceso: desconocido → sin acceso/solicitado/autorizado/rechazado/retirado; offline conserva último estado con marca no verificado.
+Personal: desconocido → comprobando → actualizado/cambios/error → revisando → aplicado; nueva versión invalida revisión. Aplicar solo tras validar identidad y versión.
+Asistencia: preparación → lista → seleccionada → revisión → en cola → enviando → recibido/duplicado/error/resultado incierto. Desmarcar no borra. Recibo solo para revisión exacta. Edición posterior crea revisión nueva; recibo anterior permanece. Período cerrado bloquea envío. Recuperar enviando como incierto, consultar servidor o reintentar mismo envelope. Recibido no equivale a aprobado.
+Conflicto: pendiente → decisión → revisión → aplicado; versión nueva invalida revisión afectada; conservar pendientes no seleccionados. Estado de aprobación SA independiente y no inferido.
