@@ -875,7 +875,7 @@ test('attendance header exposes direct vector-only pairing access and data manag
   assert.match(html, /GESTIÓN DE DATOS[\s\S]*openP2PTransferModal\(\)[\s\S]*data-icon="link"[\s\S]*data-icon-vector/);
   assert.doesNotMatch(html, /openP2PTransferModal\(\)[\s\S]{0,160}<span[^>]*>⇄<\/span>/);
   assert.match(html, /el\.hasAttribute\('data-icon-vector'\)[\s\S]*IconSet\.iconSvg/);
-  assert.match(html, /attendanceLink\.classList\.toggle\('hidden', view !== 'attendance'\)/);
+  assert.doesNotMatch(html, /attendanceLink\.classList\.toggle\('hidden'/, 'header connection icon stays visible on every view');
   assert.match(ui, /root\.openP2PPairingScanner=openP2PPairingScanner/);
   assert.match(ui, /async function openP2PPairingScanner\(\)\{await renderQrScanner\(\);\}/);
   assert.ok(design.includes('Sin emoticones como iconografía de interfaz'));
@@ -908,7 +908,7 @@ test('Vincular chooser routes each link through the existing native adapters',()
 test('sharing shell uses neutral home labels and fullscreen mobile safe-area geometry',()=>{
  const ui=read('p2p-roster-ui.js'),css=read('p2p-transfer.css');
  assert.match(ui,/class="mini-p2p-title">Conexiones</);
- assert.match(ui,/class="mini-p2p-subtitle">SA, obras y otros Minis</);
+ assert.match(ui,/class="mini-p2p-subtitle">Tu obra y otros teléfonos</);
  assert.match(css,/@media \(max-width: 600px\)[\s\S]*height: 100dvh/);
  assert.ok(css.includes('env(safe-area-inset-top'));
  assert.ok(css.includes('env(safe-area-inset-bottom'));

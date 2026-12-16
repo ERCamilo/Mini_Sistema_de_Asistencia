@@ -457,7 +457,7 @@
         if (onlineCount > 1) {
           onlineBadge.hidden = false;
           onlineBadge.textContent = String(onlineCount);
-          onlineBadge.setAttribute('aria-label', onlineCount + ' SA conectados');
+          onlineBadge.setAttribute('aria-label', onlineCount + ' teléfonos conectados');
         } else {
           onlineBadge.hidden = true;
           onlineBadge.textContent = '';
@@ -466,9 +466,9 @@
       }
 
       if (!peers.length) {
-        if (labelEl) labelEl.textContent = 'Conexión directa sin vincular';
-        try { btn.setAttribute('aria-label', 'Conexión directa sin vincular. Abrir Conexiones para vincular SA u otro Mini'); } catch (_) {}
-        try { btn.setAttribute('title', 'Conexión directa sin vincular'); } catch (_) {}
+        if (labelEl) labelEl.textContent = 'Conexiones de la obra';
+        try { btn.setAttribute('aria-label', 'Conexiones de la obra. Abrir para conectar con tu obra o con otro teléfono'); } catch (_) {}
+        try { btn.setAttribute('title', 'Conexiones de la obra'); } catch (_) {}
         // Open Transferencias (SA or another Mini), never straight to the camera.
         try { btn.onclick = openP2PTransferModal; } catch (_) {}
         try { btn.setAttribute('data-p2p-header-state', 'unlinked'); } catch (_) {}
@@ -479,7 +479,7 @@
       const isTransferring = Boolean(activeTransferPeerId);
       const isLive = onlineCount > 0 || isTransferring;
       const connectionState = isTransferring ? 'transferring' : (isLive ? 'connected' : 'disconnected');
-      if (labelEl) labelEl.textContent = 'SA ' + connectionState;
+      if (labelEl) labelEl.textContent = 'Otro teléfono ' + connectionState;
 
       const peer = onlinePeers[0] || peers[0];
       const primary = peerName(peer);
@@ -492,8 +492,8 @@
         ? 'en transferencia'
         : (isLive ? 'conectado' : 'vinculado, sin conexión activa');
       const audit = (alias && alias !== original)
-        ? ('SA ' + stateText + onlineSuffix + ': ' + alias + ', proyecto ' + original + pendingSuffix + '. Abrir Conexiones')
-        : ('SA ' + stateText + onlineSuffix + ': ' + primary + pendingSuffix + '. Abrir Conexiones');
+        ? ('Otro teléfono ' + stateText + onlineSuffix + ': ' + alias + ', obra ' + original + pendingSuffix + '. Abrir Conexiones')
+        : ('Otro teléfono ' + stateText + onlineSuffix + ': ' + primary + pendingSuffix + '. Abrir Conexiones');
       try { btn.setAttribute('aria-label', audit); } catch (_) {}
       try { btn.setAttribute('title', audit); } catch (_) {}
       try { btn.onclick = openP2PTransferModal; } catch (_) {}
@@ -803,7 +803,7 @@
       <section class="mini-p2p-shell" role="dialog" aria-modal="true" aria-labelledby="mini-p2p-title">
         <header class="mini-p2p-topbar">
           <span class="mini-p2p-topbar-icon">${vectorIcon('link', 20)}</span>
-          <div class="mini-p2p-title-wrap"><strong id="mini-p2p-title" class="mini-p2p-title">Conexiones</strong><div class="mini-p2p-subtitle">SA, obras y otros Minis</div></div>
+          <div class="mini-p2p-title-wrap"><strong id="mini-p2p-title" class="mini-p2p-title">Conexiones</strong><div class="mini-p2p-subtitle">Tu obra y otros teléfonos</div></div>
           <button type="button" class="mini-p2p-icon-btn" data-p2p-close aria-label="Cerrar" title="Cerrar">${vectorIcon('close', 17)}</button>
         </header>
         <div class="mini-p2p-body" data-p2p-body></div>

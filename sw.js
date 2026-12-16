@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.20.0-20261215-194533-816';
+const CACHE_VERSION = 'asistencia-v2.21.0-20261216-232846-496';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 
@@ -106,6 +106,7 @@ const PRECACHE_ASSETS = [
   './mini-welcome.js',
   './p2p-roster-ui.js',
   './connection-menu.js',
+  './mini-worksite-header.js',
   './p2p-transfer.css',
   './field-requests.js',
   './field-requests-coordinator.js',

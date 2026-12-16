@@ -68,15 +68,15 @@ interface MiniPresentationOptions {shell:HTMLElement;body:HTMLElement;task:HTMLE
   if(s.home)return {key:'home',title:'Conexiones',back:false};
   if((s.task==='invitation'||s.task==='link')&&s.linkPhase)return {key:s.linkPhase==='linked'?'linked':s.linkPhase==='preview'?'confirm':'invitation',title:s.linkPhase==='linked'?'Dispositivo vinculado':s.linkPhase==='preview'?'Confirmar vínculo':'Vincular con mi obra',back:true};
   if(s.task)return {key:s.task,title:s.taskTitle||'Conexiones',back:true};
-  const titles:Record<string,string>={'personal-review':'Actualizar personal','personal-result':'Personal actualizado','personal-received':'Personal recibido','backup-result':'Respaldo restaurado'};
-  return {key:s.native||'direct',title:titles[s.native||'']||s.nativeTitle||'Conexión directa',back:true};
+  const titles:Record<string,string>={'personal-review':'Actualizar equipo','personal-result':'Personal actualizado','personal-received':'Personal recibido','backup-result':'Respaldo restaurado'};
+  return {key:s.native||'direct',title:titles[s.native||'']||s.nativeTitle||'Otro teléfono',back:true};
  }
  /** The three real links, in the order shown by Vincular. One tap on each enters its flow. */
  function describeLinkChoices(o:{internetAvailable:boolean}):MiniLinkChoice[]{
   return [
-   {key:'internet',title:'Obra de SA por internet',hint:'Con tu cuenta Google. Envía asistencia y recibe personal desde cualquier lugar.',disabled:!o.internetAvailable,reason:o.internetAvailable?'':'Google no está disponible en esta versión.'},
-   {key:'direct',title:'SA, conexión directa',hint:'Escanea su QR o escribe su código. Ambos equipos abiertos.',disabled:false,reason:''},
-   {key:'mini',title:'Otro Mini',hint:'Para pasar copias de seguridad entre dos Minis.',disabled:false,reason:''}
+   {key:'internet',title:'Conectar con mi obra',hint:'Con tu cuenta Google. Envía asistencia y recibe personal sin tener al supervisor cerca.',disabled:!o.internetAvailable,reason:o.internetAvailable?'':'Google no está disponible en esta versión.'},
+   {key:'direct',title:'Otro teléfono (conexión directa)',hint:'Para el supervisor o un compañero cerca. Escanea su QR o comparte el tuyo.',disabled:false,reason:''},
+   {key:'mini',title:'Otro Mini (respaldo)',hint:'Para pasar copias de seguridad entre dos Minis.',disabled:false,reason:''}
   ];
  }
  function describeAccountButton(o:{email?:string;name?:string}){

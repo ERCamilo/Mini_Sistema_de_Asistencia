@@ -428,7 +428,7 @@ declare const MiniCloudField: {
                 sendBtn.hidden = !count && !sending;
                 sendBtn.disabled = locked || !count;
                 const action = batch.some(item => item.state === 'failed') ? 'Reintentar' : 'Enviar';
-                sendBtn.textContent = sending ? 'Enviando…' : `${action} ${count} ${count === 1 ? 'día' : 'días'} a Revisiones`;
+                sendBtn.textContent = sending ? 'Enviando…' : `${action} ${count} ${count === 1 ? 'día' : 'días'} al supervisor`;
             }
             if (inviteInput) inviteInput.disabled = busy;
             if (inviteBtn) inviteBtn.disabled = busy || !signedIn;
@@ -545,7 +545,7 @@ declare const MiniCloudField: {
                     clearInviteFromUrl();
                     setInviteStatus(`Acceso aprobado para ${obra}. Actualizando tus obras...`);
                 } else if (res?.estado === 'pendiente') {
-                    setInviteStatus(`Solicitud enviada para ${obra}. Pide al administrador que la apruebe en Revisiones.`);
+                    setInviteStatus(`Solicitud enviada para ${obra}. Pide al administrador que la apruebe en el sistema de la obra.`);
                 } else if (res?.estado === 'rechazada' || res?.estado === 'revocada') {
                     setInviteStatus(`La solicitud para ${obra} fue ${res.estado}. Pide un enlace nuevo al administrador.`);
                 } else {
@@ -670,14 +670,14 @@ declare const MiniCloudField: {
             const result = d.getElementById('supabase-result-' + item.payload.workDate);
             if (!result || !summary) return;
             const labels = {
-                ready: '', sending: 'Enviando…', received: 'Recibido en Supabase',
-                duplicate: 'Ya recibido en Supabase', failed: 'Pendiente · ' + item.error
+                ready: '', sending: 'Enviando…', received: 'Enviado · pendiente de revisión',
+                duplicate: 'Ya estaba enviado', failed: 'Pendiente · ' + item.error
             };
             result.dataset.state = item.state;
             result.textContent = labels[item.state];
             const received = batch.filter(day => day.state === 'received' || day.state === 'duplicate').length;
             const failed = batch.filter(day => day.state === 'failed').length;
-            summary.textContent = `Días recibidos: ${received} de ${batch.length}`
+            summary.textContent = `Días enviados: ${received} de ${batch.length}`
                 + (failed ? ` · Pendientes: ${failed}` : '');
         }
 
@@ -743,7 +743,9 @@ declare const MiniCloudField: {
             const mediaDevices = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
             const Detector = (globalThis as any).BarcodeDetector;
             if (!mediaDevices?.getUserMedia || typeof Detector !== 'function') {
-                setInviteStatus('Este navegador no permite escanear QR aquí. Escanea el QR con la cámara de tu teléfono o pega el enlace abajo.');
+                if (inviteDetails) inviteDetails.open = true;
+                inviteInput?.focus();
+                setInviteStatus('Este navegador no permite escanear QR aquí. Abre la cámara del teléfono o pega el enlace abajo.');
                 return;
             }
             if (!scannerVideo || !scannerBox) return;
@@ -758,7 +760,7 @@ declare const MiniCloudField: {
                 await scannerVideo.play().catch(() => undefined);
                 scannerBox.hidden = false;
                 if (scanBtn) scanBtn.hidden = true;
-                setInviteStatus('Apunta la cámara al código QR de Revisiones.');
+                setInviteStatus('Apunta la cámara al código QR de la obra.');
 
                 const detector = new Detector({ formats: ['qr_code'] });
                 let checking = false;

@@ -67,9 +67,9 @@ interface ConnectionMenuRosterActions {
   const list=node('div','connections-list');list.dataset.connectionsList='';
   const directList=node('div','connections-source-list'),cloudList=node('div','connections-source-list');
   list.append(directList,cloudList);
-  const heading=node('h3');heading.textContent='Vínculos';
-  const empty=node('section','connections-empty');const emptyTitle=node('strong'),emptyHint=node('p');emptyTitle.textContent=app==='sa'?'Todavía no hay vínculos':'Aún no hay vínculos';emptyHint.textContent=app==='sa'?'Usa Vincular Mini para compartir personal y recibir asistencia.':'Toca Vincular para conectar con SA, tu obra u otro Mini.';empty.append(icon(app==='sa'?'building':'link'),emptyTitle,emptyHint);
-  const staged=node('section','connections-staged-rosters');staged.dataset.stagedRosters='';staged.hidden=true;staged.setAttribute('aria-label','Personal recibido de SA');staged.setAttribute('aria-live','polite');
+  const heading=node('h3');heading.textContent='Otros teléfonos';
+  const empty=node('section','connections-empty');const emptyTitle=node('strong'),emptyHint=node('p');emptyTitle.textContent=app==='sa'?'Todavía no hay vínculos':'Aún no hay conexiones';emptyHint.textContent=app==='sa'?'Usa Vincular Mini para compartir personal y recibir asistencia.':'Toca Vincular para conectar con tu obra o con otro teléfono.';empty.append(icon(app==='sa'?'building':'link'),emptyTitle,emptyHint);
+  const staged=node('section','connections-staged-rosters');staged.dataset.stagedRosters='';staged.hidden=true;staged.setAttribute('aria-label','Personal recibido del supervisor');staged.setAttribute('aria-live','polite');
   const stagedCards=new Map<string,{card:HTMLElement;title:HTMLElement;description:HTMLElement}>();
   const extras=node('div','connections-extras');let backupRow:HTMLButtonElement|null=null;
   const taskHost=node('div',directBody.className+' connections-task');taskHost.dataset.connectionsTask='';taskHost.hidden=true;
@@ -118,7 +118,7 @@ interface ConnectionMenuRosterActions {
     if(!guard())return;
     if(b.dataset.primaryAction==='send'){const date=el('cloud-field-date') as HTMLInputElement|null;if(date)date.value=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santo_Domingo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
     const select=el('cloud-field-binding') as HTMLSelectElement|null;
-    if(select){const actual=bound?[...select.options].findIndex(o=>o.dataset.orgId===bound.orgId&&o.dataset.projectId===bound.projectId&&o.dataset.groupId===bound.groupId):index;if(actual<0){options.notify('Este vínculo ya no está autorizado. Actualiza las conexiones.');return;}select.value=String(actual);select.dispatchEvent(new Event('change',{bubbles:true}));}
+    if(select){const actual=bound?[...select.options].findIndex(o=>o.dataset.orgId===bound.orgId&&o.dataset.projectId===bound.projectId&&o.dataset.groupId===bound.groupId):index;if(actual<0){options.notify('Esta conexión ya no está autorizada. Actualiza las conexiones.');return;}select.value=String(actual);select.dispatchEvent(new Event('change',{bubbles:true}));}
     if(action==='roster'||action==='receive'){(el(app==='mini'?'cloud-field-roster':'sa-field-receive') as HTMLButtonElement|null)?.click();return;}
     if(task(action)&&action==='leave')(el('cloud-field-leave') as HTMLButtonElement|null)?.click();
    });
@@ -201,9 +201,9 @@ interface ConnectionMenuRosterActions {
      actions.append(review,discard);card.append(icon('people'),title,description,actions);staged.append(card);
      view={card,title,description};stagedCards.set(id,view);
     }
-    const name=typeof row.peerName==='string'?row.peerName.trim().slice(0,160):'SA';
+    const name=typeof row.peerName==='string'?row.peerName.trim().slice(0,160):'tu supervisor';
     const count=typeof row.employeeCount==='number'&&Number.isSafeInteger(row.employeeCount)&&row.employeeCount>=0?row.employeeCount:0;
-    const title='Personal de '+(name||'SA')+' listo para revisar',description=count+' empleado(s). Aún no se ha aplicado nada.';
+    const title='Personal de '+(name||'tu supervisor')+' listo para revisar',description=count+' empleado(s). Aún no se ha aplicado nada.';
     if(view.title.textContent!==title)view.title.textContent=title;
     if(view.description.textContent!==description)view.description.textContent=description;
    }
@@ -248,12 +248,18 @@ interface ConnectionMenuRosterActions {
     const select=el('cloud-field-binding') as HTMLSelectElement|null,index=Number(select?.value||0);
     if(select?.options.length){
      const card=node('article','connections-action-card connections-daily');
-     const title=node('h3');title.textContent='Asistencia';
+     const title=node('h3');title.textContent='Enviar asistencia';
      const description=node('p');description.textContent=select.options[index]?.textContent||'Selecciona una obra';
      const send=bindCloudAction('Preparar envío','send',index);send.dataset.primaryAction='send';
      send.textContent='Enviar asistencia';
-     card.append(icon('send'),title,description,send);primaryActions.append(card);const personnel=node('article','connections-action-card connections-personal-action'),personnelTitle=node('h3'),personnelHint=node('p');personnelTitle.textContent='Personal';personnelHint.textContent=select.options[index]?.textContent||'';const update=bindCloudAction('Actualizar personal','roster',index);update.dataset.primaryAction='roster';personnel.append(icon('people'),personnelTitle,personnelHint,update);primaryActions.append(personnel);const peers=node('article','connections-action-card connections-members-action'),peerTitle=node('h3'),peerHint=node('p'),share=bindCloudAction('Miembros y asistencia','members',index);share.dataset.primaryAction='members';peerTitle.textContent='Equipo';peerHint.textContent='Comparte o revisa la asistencia de varios días';peers.append(icon('share'),peerTitle,peerHint,share);primaryActions.append(peers);
+     card.append(icon('send'),title,description,send);primaryActions.append(card);const personnel=node('article','connections-action-card connections-personal-action'),personnelTitle=node('h3'),personnelHint=node('p');personnelTitle.textContent='Personal de la obra';personnelHint.textContent=select.options[index]?.textContent||'';const update=bindCloudAction('Actualizar equipo','roster',index);update.dataset.primaryAction='roster';personnel.append(icon('people'),personnelTitle,personnelHint,update);primaryActions.append(personnel);const peers=node('article','connections-action-card connections-members-action'),peerTitle=node('h3'),peerHint=node('p'),share=bindCloudAction('Miembros y asistencia','members',index);share.dataset.primaryAction='members';peerTitle.textContent='Equipo';peerHint.textContent='Comparte o revisa la asistencia de varios días';peers.append(icon('share'),peerTitle,peerHint,share);primaryActions.append(peers);
     }
+     const directCard=node('article','connections-action-card connections-direct-action');
+    decorate(directCard,'direct');
+    const directTitle=node('h3');directTitle.textContent='Otro teléfono (conexión directa)';
+    const directHint=node('p');directHint.textContent='Supervisor o compañero cerca. Código QR o enlace directo.';
+    const directButton=button('Vincular otro teléfono',()=>{if(!guard())return;task('link');});directButton.dataset.primaryAction='direct';
+    directCard.append(icon('qr'),directTitle,directHint,directButton);primaryActions.append(directCard);
    }else{
     const card=node('article','connections-action-card');
     const title=node('h3');title.textContent='Compartir personal';
@@ -266,7 +272,7 @@ interface ConnectionMenuRosterActions {
   }
   function contextCard(title:string,description:string){const card=node('section','connections-context');const heading=node('strong'),text=node('p');heading.textContent=title;text.textContent=description;card.append(heading,text);return card;}
   function identityCard(){
-   const status=el('firebase-link-status'),email=status?.dataset.accountEmail||'',name=status?.dataset.accountName||email||'Cuenta Google';const card=contextCard(name,email||'Inicia sesión para gestionar tus vínculos');card.classList.add('mini-connection-identity');const avatar=node('span','connections-avatar');avatar.textContent=name.trim().slice(0,1).toUpperCase()||'G';avatar.setAttribute('aria-hidden','true');card.prepend(avatar);return card;
+   const status=el('firebase-link-status'),email=status?.dataset.accountEmail||'',name=status?.dataset.accountName||email||'Cuenta Google';const card=contextCard(name,email||'Inicia sesión para gestionar tus conexiones');card.classList.add('mini-connection-identity');const avatar=node('span','connections-avatar');avatar.textContent=name.trim().slice(0,1).toUpperCase()||'G';avatar.setAttribute('aria-hidden','true');card.prepend(avatar);return card;
   }
   function decorateActionRow(row:HTMLButtonElement,title:string,hint:string,kind:string){
    const copy=node('span'),label=node('strong'),description=node('small');label.textContent=title;description.textContent=hint;copy.append(label,description);row.replaceChildren(copy);row.classList.add('mini-connection-action-row');if(typeof MiniConnectionPresentation!=='undefined'){row.prepend(MiniConnectionPresentation.icon(d,kind));row.append(MiniConnectionPresentation.icon(d,'chevron'));}
@@ -305,16 +311,16 @@ interface ConnectionMenuRosterActions {
    detailPart.replaceChildren();
    const select=el('cloud-field-binding') as HTMLSelectElement|null;
    const index=detailScope?.orgId?[...(select?.options||[])].findIndex(o=>o.dataset.orgId===detailScope?.orgId&&o.dataset.projectId===detailScope?.projectId&&o.dataset.groupId===detailScope?.groupId):detailIndex;
-   const option=select?.options[index];if(!option){detailPart.append(contextCard('Vínculo no disponible','Actualiza las conexiones.'));return;}
-   taskTitle.textContent='Detalle del vínculo';const identity=identityCard(),scope=contextCard(option.textContent||'Obra','Obra y grupo autorizados');scope.classList.add('mini-connection-scope');if(typeof MiniConnectionPresentation!=='undefined')scope.prepend(MiniConnectionPresentation.icon(d,'building'));const badge=node('span','mini-connection-status');badge.textContent='Autorizado';scope.append(badge);identity.append(scope,contextCard('Por internet','Ruta de conexión'));detailPart.append(identity);
-   const actions=node('div','connections-detail-actions');actions.append(bindCloudAction('Recibir personal','roster',index),bindCloudAction('Enviar asistencia','send',index),bindCloudAction('Miembros y asistencia','members',index),bindCloudAction('Desvincular de esta obra','leave',index));detailPart.append(actions);const rename=button('Nombre del dispositivo',()=>{task('settings');});decorateActionRow(rename,'Nombre de este Mini',(el('cloud-field-device-name') as HTMLInputElement|null)?.dataset.resolvedName||'Mini','tag');detailPart.append(rename);
+   const option=select?.options[index];if(!option){detailPart.append(contextCard('Obra no disponible','Actualiza las conexiones.'));return;}
+   taskTitle.textContent='Detalle de la obra';const identity=identityCard(),scope=contextCard(option.textContent||'Obra','Obra autorizada');scope.classList.add('mini-connection-scope');if(typeof MiniConnectionPresentation!=='undefined')scope.prepend(MiniConnectionPresentation.icon(d,'building'));const badge=node('span','mini-connection-status');badge.textContent='Autorizado';scope.append(badge);identity.append(scope,contextCard('Por internet','Conexión con tu obra'));detailPart.append(identity);
+   const actions=node('div','connections-detail-actions');actions.append(bindCloudAction('Actualizar equipo','roster',index),bindCloudAction('Enviar asistencia','send',index),bindCloudAction('Miembros y asistencia','members',index),bindCloudAction('Salir de esta obra','leave',index));detailPart.append(actions);const rename=button('Nombre del dispositivo',()=>{task('settings');});decorateActionRow(rename,'Nombre de este Mini',(el('cloud-field-device-name') as HTMLInputElement|null)?.dataset.resolvedName||'Mini','tag');detailPart.append(rename);
    const hint=node('p','connections-hint');hint.textContent='Desvincular conserva el personal y la asistencia guardados en este dispositivo.';detailPart.append(hint);
   }
   function renderAccount(){
    const previous=taskContent.querySelector<HTMLElement>('[data-account-summary]');
    const summary=previous||node('section','connections-account-summary');summary.dataset.accountSummary='';
    const status=el(app==='mini'?'firebase-link-status':'sa-field-status'),email=status?.dataset.accountEmail||'',name=status?.dataset.accountName||email||'Cuenta Google';
-   const identity=summary.querySelector<HTMLElement>('.connections-context')||contextCard(name,email||'Inicia sesión para gestionar tus vínculos');
+   const identity=summary.querySelector<HTMLElement>('.connections-context')||contextCard(name,email||'Inicia sesión para gestionar tus conexiones');
    const avatar=identity.querySelector<HTMLElement>('.connections-avatar')||node('span','connections-avatar');
    avatar.textContent=email?(name.trim()[0]||'G').toUpperCase():'G';avatar.setAttribute('aria-hidden','true');
    if(avatar.parentElement!==identity)identity.prepend(avatar);
@@ -330,7 +336,7 @@ interface ConnectionMenuRosterActions {
    }
    if(!photo){photoNode.hidden=true;avatar.hidden=false;}
    const title=identity.querySelector('strong')!,description=identity.querySelector('p')!;
-   title.textContent=name;description.textContent=email||'Inicia sesión para gestionar tus vínculos';
+   title.textContent=name;description.textContent=email||'Inicia sesión para gestionar tus conexiones';
    if(app==='mini'){
     const login=el('firebase-link-login') as HTMLButtonElement|null,logout=el('firebase-link-logout') as HTMLButtonElement|null;
     const available=accountAvailable();
@@ -352,8 +358,8 @@ interface ConnectionMenuRosterActions {
    if(identity.parentElement!==summary)summary.prepend(identity);
    if(!previous){
     if(app==='mini'){
-     const linked=button('Mis obras vinculadas',()=>{show();}),device=button('Este dispositivo',()=>{task('settings');});
-     linked.dataset.accountWorks='';device.dataset.accountDevice='';decorateActionRow(device,'Este dispositivo','','phone');decorateActionRow(linked,'Mis vínculos','','building');summary.append(device,linked);
+     const linked=button('Mis obras',()=>{show();}),device=button('Este dispositivo',()=>{task('settings');});
+     linked.dataset.accountWorks='';device.dataset.accountDevice='';decorateActionRow(device,'Este dispositivo','','phone');decorateActionRow(linked,'Mis conexiones','','building');summary.append(device,linked);
     }
     const pendingButton=button('',()=>{show();});pendingButton.dataset.accountPending='';decorateActionRow(pendingButton,'Por revisar','','document');summary.append(pendingButton);
     const hint=node('p','connections-hint');hint.textContent='Cerrar sesión conserva los datos guardados en este dispositivo.';summary.append(hint);taskContent.prepend(summary);
@@ -386,7 +392,7 @@ interface ConnectionMenuRosterActions {
    for(const screen of parts.values())screen.querySelector('[data-send-preview]')?.remove();
    const preview=node('section','connections-send-preview');preview.dataset.sendPreview='';
    const select=el('cloud-field-binding') as HTMLSelectElement|null,option=select?.selectedOptions[0];
-   preview.append(contextCard(option?.textContent||'Obra y grupo',currentTask==='members'?'El otro Mini revisará los días antes de aplicarlos.':'SA revisará los días antes de incorporarlos.'));
+   preview.append(contextCard(option?.textContent||'Obra y grupo',currentTask==='members'?'El otro Mini revisará los días antes de aplicarlos.':'El supervisor revisará los días antes de incorporarlos.'));
    try{
     const raw=el('cloud-field-updates')?.dataset.preview;
     const data=raw?JSON.parse(raw) as {dates:string[];orgId:string;projectId:string;groupId:string;days:Array<{workDate:string;present:number;unmarked:number;overtimeHours:number;rows:Array<{number:string;name:string;label:string}>}>;emptyDates:string[];present:number;unmarked:number;overtimeHours:number}:null;
@@ -399,7 +405,7 @@ interface ConnectionMenuRosterActions {
      }
      if(data.emptyDates.length){const empty=contextCard(data.emptyDates.length+' día(s) sin asistencia','Estos días no se enviarán: '+data.emptyDates.map(MiniAttendanceDays.formatDate).join(', '));empty.dataset.emptyDays='';preview.append(empty);}
      if(!data.days.length)preview.append(contextCard('No hay asistencia para enviar','Elige otros días o registra la asistencia.'));
-     const send=el('cloud-field-send');if(send){const text=data.days.length>1?'Enviar '+data.days.length+' días a SA':'Enviar a SA';send.replaceChildren(icon('send'),d.createTextNode(text));}
+     const send=el('cloud-field-send');if(send){const text=data.days.length>1?'Enviar '+data.days.length+' días al supervisor':'Enviar al supervisor';send.replaceChildren(icon('send'),d.createTextNode(text));}
     }else preview.append(contextCard('Revisa los días que vas a compartir','Comprueba las personas y las horas antes de enviar.'));
    }catch{preview.append(contextCard('Vista previa no disponible','Revisa los días seleccionados.'));}
    const refresh=button('Revisar días seleccionados',()=>{void options.prepareSend?.();});refresh.prepend(icon('calendar'));refresh.dataset.previewRefresh='';preview.append(refresh);const dates=el('cloud-field-dates');if(dates?.parentElement===part)dates.after(preview);else part.prepend(preview);
@@ -419,7 +425,7 @@ interface ConnectionMenuRosterActions {
    if(app==='mini'){
     const select=el('cloud-field-binding') as HTMLSelectElement|null;
     const index=[...(select?.options||[])].findIndex(o=>o.dataset.orgId===scope.orgId&&o.dataset.projectId===scope.projectId&&o.dataset.groupId===scope.groupId);
-    if(!select||index<0){options.notify('Esta obra o grupo ya no está autorizado. Actualiza las conexiones.');return false;}
+    if(!select||index<0){options.notify('Esta obra ya no está autorizada. Actualiza las conexiones.');return false;}
     select.value=String(index);select.dispatchEvent(new Event('change',{bubbles:true}));
    }
    return name==='roster'?true:task(name);
@@ -452,8 +458,8 @@ interface ConnectionMenuRosterActions {
      const supaPanel=el('supabase-mini-panel');
      if(supaPanel){move(supaPanel,home);home.insertBefore(supaPanel,priorities);supaPanel.hidden=false;}
      move(el('firebase-link-error'),feedback);move(el('cloud-field-status'),feedback);
-     const linkPart=section('link',['firebase-link-code','firebase-link-review','firebase-link-details','firebase-link-confirm','firebase-link-add']);const intro=contextCard('Escanea la invitación de SA','Abre el QR en SA y apunta la cámara.');intro.dataset.invitationIntro='';intro.classList.add('mini-invitation-intro');if(typeof MiniConnectionPresentation!=='undefined')intro.prepend(MiniConnectionPresentation.icon(d,'qr'));const scan=button('Escanear QR de SA',()=>{if(!guard())return;showDirect();options.scanInvitation?.();});scan.dataset.invitationScan='';intro.append(scan);linkPart.prepend(intro);const input=el('firebase-link-code');if(input){const label=d.createElement('label');label.htmlFor='firebase-link-code';label.textContent='O pega el código de invitación';label.className='mini-invitation-code-label';input.before(label);input.setAttribute('placeholder','Pega aquí el código que te envió SA');}const review=el('firebase-link-review');if(review)review.textContent='Revisar código';const linkWatcher=new MutationObserver(()=>{renderInvitation();presentation?.refresh();});const status=el('firebase-link-status');if(status){linkWatcher.observe(status,{attributes:true,attributeFilter:['data-link-phase','data-link-busy']});observers.push(linkWatcher);}const error=el('firebase-link-error');if(error)move(error,linkPart);if(typeof MiniConnectionPresentation!=='undefined')el('firebase-link-details')?.querySelectorAll<HTMLElement>('.connections-capabilities>div').forEach((card,i)=>{if(!card.querySelector('svg'))card.prepend(MiniConnectionPresentation.icon(d,i?'document':'people'));});const confirmIdentity=identityCard();confirmIdentity.classList.add('mini-connection-confirm-account');el('firebase-link-confirm')?.before(confirmIdentity);const cancelInvitation=button('Cancelar',()=>{show();});cancelInvitation.dataset.invitationCancel='';linkPart.append(cancelInvitation);renderInvitation();
-     const sendPart=section('send',['cloud-field-dates','cloud-field-send','cloud-field-retry']);const retry=el('cloud-field-retry');if(retry)retry.textContent='Reintentar envíos';const footer=node('footer','mini-connection-footer');const send=el('cloud-field-send');if(send){send.textContent='Enviar a SA';footer.append(send);}footer.append(button('Volver',()=>{show();}));sendPart.append(footer);
+     const linkPart=section('link',['firebase-link-code','firebase-link-review','firebase-link-details','firebase-link-confirm','firebase-link-add']);const intro=contextCard('Escanea la invitación de tu obra','Abre el QR en el sistema de la obra y apunta la cámara.');intro.dataset.invitationIntro='';intro.classList.add('mini-invitation-intro');if(typeof MiniConnectionPresentation!=='undefined')intro.prepend(MiniConnectionPresentation.icon(d,'qr'));const scan=button('Escanear QR de la obra',()=>{if(!guard())return;showDirect();options.scanInvitation?.();});scan.dataset.invitationScan='';intro.append(scan);linkPart.prepend(intro);const input=el('firebase-link-code');if(input){const label=d.createElement('label');label.htmlFor='firebase-link-code';label.textContent='O pega el código de invitación';label.className='mini-invitation-code-label';input.before(label);input.setAttribute('placeholder','Pega aquí el código o enlace de invitación');}const review=el('firebase-link-review');if(review)review.textContent='Revisar código';const linkWatcher=new MutationObserver(()=>{renderInvitation();presentation?.refresh();});const status=el('firebase-link-status');if(status){linkWatcher.observe(status,{attributes:true,attributeFilter:['data-link-phase','data-link-busy']});observers.push(linkWatcher);}const error=el('firebase-link-error');if(error)move(error,linkPart);if(typeof MiniConnectionPresentation!=='undefined')el('firebase-link-details')?.querySelectorAll<HTMLElement>('.connections-capabilities>div').forEach((card,i)=>{if(!card.querySelector('svg'))card.prepend(MiniConnectionPresentation.icon(d,i?'document':'people'));});const confirmIdentity=identityCard();confirmIdentity.classList.add('mini-connection-confirm-account');el('firebase-link-confirm')?.before(confirmIdentity);const cancelInvitation=button('Cancelar',()=>{show();});cancelInvitation.dataset.invitationCancel='';linkPart.append(cancelInvitation);renderInvitation();
+     const sendPart=section('send',['cloud-field-dates','cloud-field-send','cloud-field-retry']);const retry=el('cloud-field-retry');if(retry)retry.textContent='Reintentar envíos';const footer=node('footer','mini-connection-footer');const send=el('cloud-field-send');if(send){send.textContent='Enviar al supervisor';footer.append(send);}footer.append(button('Volver',()=>{show();}));sendPart.append(footer);
      const leavePart=section('leave',['cloud-field-leave','cloud-field-leave-review']);if(typeof MiniConnectionPresentation!=='undefined'){const leaveReview=el('cloud-field-leave-review');if(leaveReview&&!leaveReview.querySelector('.mini-connection-icon'))leaveReview.prepend(MiniConnectionPresentation.icon(d,'unlink'));}const leaveCancel=el('cloud-field-leave-cancel'),cancelLeave=()=>{task('details');};leaveCancel?.addEventListener('click',cancelLeave);cleanupCallbacks.push(()=>leaveCancel?.removeEventListener('click',cancelLeave));const confirmLeave=el('cloud-field-leave-confirm');if(confirmLeave)confirmLeave.textContent='Desvincular';
      const settings=section('settings',['cloud-field-device-name','cloud-field-device-save']);const aliasHint=node('p','connections-hint');aliasHint.textContent='Deja el nombre vacío para usar el de tu cuenta Google.';settings.append(aliasHint);
      section('members',['cloud-field-members']);
@@ -531,7 +537,7 @@ interface ConnectionMenuRosterActions {
    }
    showDirect();
    const adapter=directBody.querySelector<HTMLButtonElement>(key==='direct'?'[data-scan-pair]':'[data-open-mini-pairing]');
-   if(!adapter){options.notify('No se pudo abrir el vínculo. Vuelve a abrir Conexiones.');return;}
+   if(!adapter){options.notify('No se pudo abrir la conexión. Vuelve a abrir Conexiones.');return;}
    adapter.click();
   }
   function linkChoices(){
@@ -548,7 +554,7 @@ interface ConnectionMenuRosterActions {
   function pairingChoices(){
    const choices=node('fieldset','connections-route-choices'),legend=node('legend');legend.textContent='Elige cómo conectar';choices.append(legend);
    let selected:ConnectionMenuMethod=options.internetAvailable?'internet':'direct';
-   for(const [value,title,description] of [['internet','Por internet','Recibir personal y enviar asistencia desde cualquier lugar.'],['direct','Conexión directa','Conectar con SA cuando ambos equipos estén disponibles.']]){
+   for(const [value,title,description] of [['internet','Por internet','Recibir personal y enviar asistencia desde cualquier lugar.'],['direct','Otro teléfono (conexión directa)','Conectar con el supervisor o un compañero cuando ambos teléfonos estén disponibles.']]){
     if(value==='internet'&&!options.internetAvailable)continue;
     const card=node('label','connections-route-card');card.dataset.routeCard=value;const radio=d.createElement('input');radio.type='radio';radio.name='connection-route';radio.value=value;radio.checked=selected===value;
     const copy=node('span'),heading=node('strong'),hint=node('small');heading.textContent=title;hint.textContent=description;copy.append(heading,hint);card.append(radio,copy);if(app==='mini'&&typeof MiniConnectionPresentation!=='undefined')card.prepend(MiniConnectionPresentation.icon(d,value==='internet'?'cloud':'qr'));choices.append(card);radio.onchange=()=>{selected=value as ConnectionMenuMethod;};

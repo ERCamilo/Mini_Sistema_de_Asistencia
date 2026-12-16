@@ -14,7 +14,7 @@ test('Mini home has one Vincular action, one Vínculos list and a one-tap choose
  assert.ok(source.includes("button(app==='mini'?'Vincular':'Vincular'")||source.includes("button('Vincular'"));
  assert.equal(source.split('connectionsAdd').length-1,1);
  for(const retired of ['Asociar a una obra','Vincular dispositivo','Obra asociada','connectionsDevice','Vincular una obra','Otros Minis','Conecta Mini con tu obra'])assert.ok(!source.includes(retired),retired);
- for(const wanted of ['Vínculos','Aún no hay vínculos','describeLinkChoices','connections-link-choice','data-open-mini-pairing','data-scan-pair','Iniciar sesión'])assert.ok(source.includes(wanted),wanted);
+ for(const wanted of ['Otros teléfonos','Aún no hay conexiones','Otro teléfono (conexión directa)','describeLinkChoices','connections-link-choice','data-open-mini-pairing','data-scan-pair','Iniciar sesión'])assert.ok(source.includes(wanted),wanted);
  assert.ok(!source.includes('Dispositivos vinculados'));
 });
 test('Mini account UI has one truthful card with original controls and an unavailable state',()=>{

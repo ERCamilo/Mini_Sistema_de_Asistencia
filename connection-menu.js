@@ -96,16 +96,16 @@
         const directList = node('div', 'connections-source-list'), cloudList = node('div', 'connections-source-list');
         list.append(directList, cloudList);
         const heading = node('h3');
-        heading.textContent = 'Vínculos';
+        heading.textContent = 'Otros teléfonos';
         const empty = node('section', 'connections-empty');
         const emptyTitle = node('strong'), emptyHint = node('p');
-        emptyTitle.textContent = app === 'sa' ? 'Todavía no hay vínculos' : 'Aún no hay vínculos';
-        emptyHint.textContent = app === 'sa' ? 'Usa Vincular Mini para compartir personal y recibir asistencia.' : 'Toca Vincular para conectar con SA, tu obra u otro Mini.';
+        emptyTitle.textContent = app === 'sa' ? 'Todavía no hay vínculos' : 'Aún no hay conexiones';
+        emptyHint.textContent = app === 'sa' ? 'Usa Vincular Mini para compartir personal y recibir asistencia.' : 'Toca Vincular para conectar con tu obra o con otro teléfono.';
         empty.append(icon(app === 'sa' ? 'building' : 'link'), emptyTitle, emptyHint);
         const staged = node('section', 'connections-staged-rosters');
         staged.dataset.stagedRosters = '';
         staged.hidden = true;
-        staged.setAttribute('aria-label', 'Personal recibido de SA');
+        staged.setAttribute('aria-label', 'Personal recibido del supervisor');
         staged.setAttribute('aria-live', 'polite');
         const stagedCards = new Map();
         const extras = node('div', 'connections-extras');
@@ -222,7 +222,7 @@
                 if (select) {
                     const actual = bound ? [...select.options].findIndex(o => o.dataset.orgId === bound.orgId && o.dataset.projectId === bound.projectId && o.dataset.groupId === bound.groupId) : index;
                     if (actual < 0) {
-                        options.notify('Este vínculo ya no está autorizado. Actualiza las conexiones.');
+                        options.notify('Esta conexión ya no está autorizada. Actualiza las conexiones.');
                         return;
                     }
                     select.value = String(actual);
@@ -415,9 +415,9 @@
                     view = { card, title, description };
                     stagedCards.set(id, view);
                 }
-                const name = typeof row.peerName === 'string' ? row.peerName.trim().slice(0, 160) : 'SA';
+                const name = typeof row.peerName === 'string' ? row.peerName.trim().slice(0, 160) : 'tu supervisor';
                 const count = typeof row.employeeCount === 'number' && Number.isSafeInteger(row.employeeCount) && row.employeeCount >= 0 ? row.employeeCount : 0;
-                const title = 'Personal de ' + (name || 'SA') + ' listo para revisar', description = count + ' empleado(s). Aún no se ha aplicado nada.';
+                const title = 'Personal de ' + (name || 'tu supervisor') + ' listo para revisar', description = count + ' empleado(s). Aún no se ha aplicado nada.';
                 if (view.title.textContent !== title)
                     view.title.textContent = title;
                 if (view.description.textContent !== description)
@@ -506,7 +506,7 @@
                 if (select === null || select === void 0 ? void 0 : select.options.length) {
                     const card = node('article', 'connections-action-card connections-daily');
                     const title = node('h3');
-                    title.textContent = 'Asistencia';
+                    title.textContent = 'Enviar asistencia';
                     const description = node('p');
                     description.textContent = ((_b = select.options[index]) === null || _b === void 0 ? void 0 : _b.textContent) || 'Selecciona una obra';
                     const send = bindCloudAction('Preparar envío', 'send', index);
@@ -515,9 +515,9 @@
                     card.append(icon('send'), title, description, send);
                     primaryActions.append(card);
                     const personnel = node('article', 'connections-action-card connections-personal-action'), personnelTitle = node('h3'), personnelHint = node('p');
-                    personnelTitle.textContent = 'Personal';
+                    personnelTitle.textContent = 'Personal de la obra';
                     personnelHint.textContent = ((_c = select.options[index]) === null || _c === void 0 ? void 0 : _c.textContent) || '';
-                    const update = bindCloudAction('Actualizar personal', 'roster', index);
+                    const update = bindCloudAction('Actualizar equipo', 'roster', index);
                     update.dataset.primaryAction = 'roster';
                     personnel.append(icon('people'), personnelTitle, personnelHint, update);
                     primaryActions.append(personnel);
@@ -528,6 +528,17 @@
                     peers.append(icon('share'), peerTitle, peerHint, share);
                     primaryActions.append(peers);
                 }
+                const directCard = node('article', 'connections-action-card connections-direct-action');
+                decorate(directCard, 'direct');
+                const directTitle = node('h3');
+                directTitle.textContent = 'Otro teléfono (conexión directa)';
+                const directHint = node('p');
+                directHint.textContent = 'Supervisor o compañero cerca. Código QR o enlace directo.';
+                const directButton = button('Vincular otro teléfono', () => { if (!guard())
+                    return; task('link'); });
+                directButton.dataset.primaryAction = 'direct';
+                directCard.append(icon('qr'), directTitle, directHint, directButton);
+                primaryActions.append(directCard);
             }
             else {
                 const card = node('article', 'connections-action-card');
@@ -549,7 +560,7 @@
         function contextCard(title, description) { const card = node('section', 'connections-context'); const heading = node('strong'), text = node('p'); heading.textContent = title; text.textContent = description; card.append(heading, text); return card; }
         function identityCard() {
             const status = el('firebase-link-status'), email = (status === null || status === void 0 ? void 0 : status.dataset.accountEmail) || '', name = (status === null || status === void 0 ? void 0 : status.dataset.accountName) || email || 'Cuenta Google';
-            const card = contextCard(name, email || 'Inicia sesión para gestionar tus vínculos');
+            const card = contextCard(name, email || 'Inicia sesión para gestionar tus conexiones');
             card.classList.add('mini-connection-identity');
             const avatar = node('span', 'connections-avatar');
             avatar.textContent = name.trim().slice(0, 1).toUpperCase() || 'G';
@@ -640,21 +651,21 @@
             const index = (detailScope === null || detailScope === void 0 ? void 0 : detailScope.orgId) ? [...((select === null || select === void 0 ? void 0 : select.options) || [])].findIndex(o => o.dataset.orgId === (detailScope === null || detailScope === void 0 ? void 0 : detailScope.orgId) && o.dataset.projectId === (detailScope === null || detailScope === void 0 ? void 0 : detailScope.projectId) && o.dataset.groupId === (detailScope === null || detailScope === void 0 ? void 0 : detailScope.groupId)) : detailIndex;
             const option = select === null || select === void 0 ? void 0 : select.options[index];
             if (!option) {
-                detailPart.append(contextCard('Vínculo no disponible', 'Actualiza las conexiones.'));
+                detailPart.append(contextCard('Obra no disponible', 'Actualiza las conexiones.'));
                 return;
             }
-            taskTitle.textContent = 'Detalle del vínculo';
-            const identity = identityCard(), scope = contextCard(option.textContent || 'Obra', 'Obra y grupo autorizados');
+            taskTitle.textContent = 'Detalle de la obra';
+            const identity = identityCard(), scope = contextCard(option.textContent || 'Obra', 'Obra autorizada');
             scope.classList.add('mini-connection-scope');
             if (typeof MiniConnectionPresentation !== 'undefined')
                 scope.prepend(MiniConnectionPresentation.icon(d, 'building'));
             const badge = node('span', 'mini-connection-status');
             badge.textContent = 'Autorizado';
             scope.append(badge);
-            identity.append(scope, contextCard('Por internet', 'Ruta de conexión'));
+            identity.append(scope, contextCard('Por internet', 'Conexión con tu obra'));
             detailPart.append(identity);
             const actions = node('div', 'connections-detail-actions');
-            actions.append(bindCloudAction('Recibir personal', 'roster', index), bindCloudAction('Enviar asistencia', 'send', index), bindCloudAction('Miembros y asistencia', 'members', index), bindCloudAction('Desvincular de esta obra', 'leave', index));
+            actions.append(bindCloudAction('Actualizar equipo', 'roster', index), bindCloudAction('Enviar asistencia', 'send', index), bindCloudAction('Miembros y asistencia', 'members', index), bindCloudAction('Salir de esta obra', 'leave', index));
             detailPart.append(actions);
             const rename = button('Nombre del dispositivo', () => { task('settings'); });
             decorateActionRow(rename, 'Nombre de este Mini', ((_c = el('cloud-field-device-name')) === null || _c === void 0 ? void 0 : _c.dataset.resolvedName) || 'Mini', 'tag');
@@ -669,7 +680,7 @@
             const summary = previous || node('section', 'connections-account-summary');
             summary.dataset.accountSummary = '';
             const status = el(app === 'mini' ? 'firebase-link-status' : 'sa-field-status'), email = (status === null || status === void 0 ? void 0 : status.dataset.accountEmail) || '', name = (status === null || status === void 0 ? void 0 : status.dataset.accountName) || email || 'Cuenta Google';
-            const identity = summary.querySelector('.connections-context') || contextCard(name, email || 'Inicia sesión para gestionar tus vínculos');
+            const identity = summary.querySelector('.connections-context') || contextCard(name, email || 'Inicia sesión para gestionar tus conexiones');
             const avatar = identity.querySelector('.connections-avatar') || node('span', 'connections-avatar');
             avatar.textContent = email ? (name.trim()[0] || 'G').toUpperCase() : 'G';
             avatar.setAttribute('aria-hidden', 'true');
@@ -702,7 +713,7 @@
             }
             const title = identity.querySelector('strong'), description = identity.querySelector('p');
             title.textContent = name;
-            description.textContent = email || 'Inicia sesión para gestionar tus vínculos';
+            description.textContent = email || 'Inicia sesión para gestionar tus conexiones';
             if (app === 'mini') {
                 const login = el('firebase-link-login'), logout = el('firebase-link-logout');
                 const available = accountAvailable();
@@ -736,11 +747,11 @@
                 summary.prepend(identity);
             if (!previous) {
                 if (app === 'mini') {
-                    const linked = button('Mis obras vinculadas', () => { show(); }), device = button('Este dispositivo', () => { task('settings'); });
+                    const linked = button('Mis obras', () => { show(); }), device = button('Este dispositivo', () => { task('settings'); });
                     linked.dataset.accountWorks = '';
                     device.dataset.accountDevice = '';
                     decorateActionRow(device, 'Este dispositivo', '', 'phone');
-                    decorateActionRow(linked, 'Mis vínculos', '', 'building');
+                    decorateActionRow(linked, 'Mis conexiones', '', 'building');
                     summary.append(device, linked);
                 }
                 const pendingButton = button('', () => { show(); });
@@ -823,7 +834,7 @@
             const preview = node('section', 'connections-send-preview');
             preview.dataset.sendPreview = '';
             const select = el('cloud-field-binding'), option = select === null || select === void 0 ? void 0 : select.selectedOptions[0];
-            preview.append(contextCard((option === null || option === void 0 ? void 0 : option.textContent) || 'Obra y grupo', currentTask === 'members' ? 'El otro Mini revisará los días antes de aplicarlos.' : 'SA revisará los días antes de incorporarlos.'));
+            preview.append(contextCard((option === null || option === void 0 ? void 0 : option.textContent) || 'Obra y grupo', currentTask === 'members' ? 'El otro Mini revisará los días antes de aplicarlos.' : 'El supervisor revisará los días antes de incorporarlos.'));
             try {
                 const raw = (_b = el('cloud-field-updates')) === null || _b === void 0 ? void 0 : _b.dataset.preview;
                 const data = raw ? JSON.parse(raw) : null;
@@ -857,7 +868,7 @@
                         preview.append(contextCard('No hay asistencia para enviar', 'Elige otros días o registra la asistencia.'));
                     const send = el('cloud-field-send');
                     if (send) {
-                        const text = data.days.length > 1 ? 'Enviar ' + data.days.length + ' días a SA' : 'Enviar a SA';
+                        const text = data.days.length > 1 ? 'Enviar ' + data.days.length + ' días al supervisor' : 'Enviar al supervisor';
                         send.replaceChildren(icon('send'), d.createTextNode(text));
                     }
                 }
@@ -915,7 +926,7 @@
                 const select = el('cloud-field-binding');
                 const index = [...((select === null || select === void 0 ? void 0 : select.options) || [])].findIndex(o => o.dataset.orgId === scope.orgId && o.dataset.projectId === scope.projectId && o.dataset.groupId === scope.groupId);
                 if (!select || index < 0) {
-                    options.notify('Esta obra o grupo ya no está autorizado. Actualiza las conexiones.');
+                    options.notify('Esta obra ya no está autorizada. Actualiza las conexiones.');
                     return false;
                 }
                 select.value = String(index);
@@ -982,12 +993,12 @@
                     move(el('firebase-link-error'), feedback);
                     move(el('cloud-field-status'), feedback);
                     const linkPart = section('link', ['firebase-link-code', 'firebase-link-review', 'firebase-link-details', 'firebase-link-confirm', 'firebase-link-add']);
-                    const intro = contextCard('Escanea la invitación de SA', 'Abre el QR en SA y apunta la cámara.');
+                    const intro = contextCard('Escanea la invitación de tu obra', 'Abre el QR en el sistema de la obra y apunta la cámara.');
                     intro.dataset.invitationIntro = '';
                     intro.classList.add('mini-invitation-intro');
                     if (typeof MiniConnectionPresentation !== 'undefined')
                         intro.prepend(MiniConnectionPresentation.icon(d, 'qr'));
-                    const scan = button('Escanear QR de SA', () => { var _a; if (!guard())
+                    const scan = button('Escanear QR de la obra', () => { var _a; if (!guard())
                         return; showDirect(); (_a = options.scanInvitation) === null || _a === void 0 ? void 0 : _a.call(options); });
                     scan.dataset.invitationScan = '';
                     intro.append(scan);
@@ -999,7 +1010,7 @@
                         label.textContent = 'O pega el código de invitación';
                         label.className = 'mini-invitation-code-label';
                         input.before(label);
-                        input.setAttribute('placeholder', 'Pega aquí el código que te envió SA');
+                        input.setAttribute('placeholder', 'Pega aquí el código o enlace de invitación');
                     }
                     const review = el('firebase-link-review');
                     if (review)
@@ -1030,7 +1041,7 @@
                     const footer = node('footer', 'mini-connection-footer');
                     const send = el('cloud-field-send');
                     if (send) {
-                        send.textContent = 'Enviar a SA';
+                        send.textContent = 'Enviar al supervisor';
                         footer.append(send);
                     }
                     footer.append(button('Volver', () => { show(); }));
@@ -1195,7 +1206,7 @@
             showDirect();
             const adapter = directBody.querySelector(key === 'direct' ? '[data-scan-pair]' : '[data-open-mini-pairing]');
             if (!adapter) {
-                options.notify('No se pudo abrir el vínculo. Vuelve a abrir Conexiones.');
+                options.notify('No se pudo abrir la conexión. Vuelve a abrir Conexiones.');
                 return;
             }
             adapter.click();
@@ -1222,7 +1233,7 @@
             legend.textContent = 'Elige cómo conectar';
             choices.append(legend);
             let selected = options.internetAvailable ? 'internet' : 'direct';
-            for (const [value, title, description] of [['internet', 'Por internet', 'Recibir personal y enviar asistencia desde cualquier lugar.'], ['direct', 'Conexión directa', 'Conectar con SA cuando ambos equipos estén disponibles.']]) {
+            for (const [value, title, description] of [['internet', 'Por internet', 'Recibir personal y enviar asistencia desde cualquier lugar.'], ['direct', 'Otro teléfono (conexión directa)', 'Conectar con el supervisor o un compañero cuando ambos teléfonos estén disponibles.']]) {
                 if (value === 'internet' && !options.internetAvailable)
                     continue;
                 const card = node('label', 'connections-route-card');

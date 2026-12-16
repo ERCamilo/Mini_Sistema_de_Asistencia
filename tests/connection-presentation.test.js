@@ -3,7 +3,7 @@ const {describePage}=require('../connection-presentation.js');
 test('a single title describes each connection stage, including native personal and direct pairing',()=>{
  assert.deepEqual(describePage({home:true,taskTitle:'viejo'}),{key:'home',title:'Conexiones',back:false});
  assert.equal(describePage({task:'send',taskTitle:'Enviar asistencia'}).title,'Enviar asistencia');
- assert.equal(describePage({native:'personal-review',nativeTitle:'Revisa qué cambiará'}).title,'Actualizar personal');
+ assert.equal(describePage({native:'personal-review',nativeTitle:'Revisa qué cambiará'}).title,'Actualizar equipo');
  assert.equal(describePage({native:'personal-result'}).title,'Personal actualizado');
  assert.equal(describePage({native:'backup-result'}).title,'Respaldo restaurado');
  assert.equal(describePage({native:'direct',nativeTitle:'Escanear QR de SA'}).title,'Escanear QR de SA');
@@ -191,7 +191,7 @@ test('link choices cover the three real links with one tap each and explain a di
  const {describeLinkChoices}=require('../connection-presentation.js');
  const all=describeLinkChoices({internetAvailable:true});
  assert.deepEqual(all.map(c=>c.key),['internet','direct','mini']);
- assert.deepEqual(all.map(c=>c.title),['Obra de SA por internet','SA, conexión directa','Otro Mini']);
+ assert.deepEqual(all.map(c=>c.title),['Conectar con mi obra','Otro teléfono (conexión directa)','Otro Mini (respaldo)']);
  assert.ok(all.every(c=>c.disabled===false&&c.reason===''&&c.hint.length>0&&c.hint.length<=90));
  const offline=describeLinkChoices({internetAvailable:false});
  assert.equal(offline[0].disabled,true);assert.equal(offline[0].reason,'Google no está disponible en esta versión.');

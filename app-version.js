@@ -7,8 +7,9 @@
         root.MiniAppVersion = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     // BEGIN VERSION POLICY
-    const APP_VERSION = '2.20.0';
+    const APP_VERSION = '2.21.0';
     const CHANGELOG = [
+        { version: '2.21.0', date: '2026-12-16', title: 'Cabecera de obra y Conexiones más claras', items: ['La cabecera ahora tiene tres accesos siempre visibles: Conexiones de la obra, Avisos con contador y tu Cuenta.', 'Debajo ves una barra guía con el estado de tu obra, un selector rápido si tienes varias obras y accesos directos para enviar asistencia o actualizar el equipo.', 'En Conexiones encuentras la tarjeta Conectar con tu obra y Otro teléfono (conexión directa), con lenguaje de obra y escaneo de código QR con alternativa manual.'] },
         { version: '2.20.0', date: '2026-12-15', title: 'Envío de asistencias por período', items: ['En Conexiones puedes elegir hasta 31 días y revisar las personas y horas de cada fecha antes de enviar a Revisiones.', 'Consulta qué días se recibieron y reintenta los pendientes. Los días sin presentes se omiten.'] },
         { version: '2.19.10', date: '2026-12-15', title: 'Personal y asistencia completos con Revisiones', items: ['Se corrige la revisión del personal recibido desde Revisiones para aceptar todos los puestos y el sueldo autorizado sin errores.', 'Al enviar la asistencia diaria a Revisiones ahora viajan también el puesto del día, el sueldo y el personal nuevo agregado en obra.'] },
         { version: '2.19.9', date: '2026-12-15', title: 'Corrección al recibir personal desde Revisiones', items: ['Se corrige un error al revisar el personal recibido desde Revisiones para que se aplique sin rechazar campos adicionales del calendario.'] },

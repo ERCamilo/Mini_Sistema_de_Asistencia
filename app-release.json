@@ -1,6 +1,16 @@
 {
-  "version": "2.20.0",
+  "version": "2.21.0",
   "changelog": [
+    {
+      "version": "2.21.0",
+      "date": "2026-12-16",
+      "title": "Cabecera de obra y Conexiones más claras",
+      "items": [
+        "La cabecera ahora tiene tres accesos siempre visibles: Conexiones de la obra, Avisos con contador y tu Cuenta.",
+        "Debajo ves una barra guía con el estado de tu obra, un selector rápido si tienes varias obras y accesos directos para enviar asistencia o actualizar el equipo.",
+        "En Conexiones encuentras la tarjeta Conectar con tu obra y Otro teléfono (conexión directa), con lenguaje de obra y escaneo de código QR con alternativa manual."
+      ]
+    },
     {
       "version": "2.20.0",
       "date": "2026-12-15",

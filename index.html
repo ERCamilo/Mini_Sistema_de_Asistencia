@@ -192,7 +192,7 @@
         /* --- Header & Nav --- */
         .top-nav {
             display: grid;
-            grid-template-columns: 48px minmax(0, 1fr) 48px;
+            grid-template-columns: 48px minmax(0, 1fr) auto;
             align-items: center;
             gap: 8px;
             height: var(--topbar-h);
@@ -323,6 +323,442 @@
                 white-space: nowrap;
                 border: 0;
             }
+        }
+
+        /* --- Cabecera de obra, barra guía y avisos (Poka-yoke) --- */
+        .mini-header-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+
+        .mini-header-actions .header-p2p-link {
+            margin-left: 0;
+            padding: 0;
+            width: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            gap: 0;
+            position: relative;
+        }
+
+        .mini-header-actions .header-p2p-link-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .header-icon-btn {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            padding: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--card-bg);
+            color: var(--accent-color);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font: inherit;
+            cursor: pointer;
+            flex: none;
+            transition: background-color .2s ease, border-color .2s ease, transform .15s ease;
+        }
+
+        .header-icon-btn:hover {
+            background: var(--input-bg);
+            border-color: var(--accent-color);
+        }
+
+        .header-icon-btn:active {
+            transform: scale(.95);
+        }
+
+        .header-icon-btn .ico {
+            width: 20px;
+            height: 20px;
+        }
+
+        .header-icon-btn:focus-visible,
+        .header-p2p-link:focus-visible,
+        .mini-guidance-chip:focus-visible,
+        .mini-guidance-project:focus-visible,
+        .worksite-notice-review:focus-visible {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+
+        .worksite-notices-count {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--danger-color);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 20px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .worksite-notices-count[hidden] {
+            display: none !important;
+        }
+
+        .header-account-initial {
+            display: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            color: var(--bg-color);
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 28px;
+            text-align: center;
+        }
+
+        .header-account-btn[data-account-kind="initial"] .header-account-initial {
+            display: grid;
+            place-items: center;
+        }
+
+        .header-account-btn[data-account-kind="initial"] .ic {
+            display: none;
+        }
+
+        .mini-guidance {
+            position: sticky;
+            top: var(--topbar-h);
+            z-index: 45;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--nav-bg);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 13px;
+        }
+
+        .mini-guidance[hidden] {
+            display: none !important;
+        }
+
+        .mini-guidance-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .mini-guidance-status strong {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 45vw;
+        }
+
+        .mini-guidance-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex: none;
+            background: var(--accent-color);
+        }
+
+        .mini-guidance[data-tone="ok"] .mini-guidance-dot {
+            background: var(--success-color);
+        }
+
+        .mini-guidance[data-tone="warn"] .mini-guidance-dot {
+            background: var(--warning-color);
+        }
+
+        .mini-guidance[data-tone="danger"] .mini-guidance-dot {
+            background: var(--danger-color);
+        }
+
+        .mini-guidance-sep {
+            color: var(--text-muted);
+        }
+
+        #mini-guidance-state {
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mini-guidance-project {
+            min-height: 44px;
+            max-width: 160px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .mini-guidance-project[hidden] {
+            display: none !important;
+        }
+
+        .mini-guidance-chips {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+        }
+
+        .mini-guidance-chip {
+            min-height: 44px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--accent-color);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 750;
+            cursor: pointer;
+            transition: background-color .2s ease, border-color .2s ease, transform .15s ease;
+        }
+
+        .mini-guidance-chip:hover {
+            background: var(--input-bg);
+            border-color: var(--accent-color);
+        }
+
+        .mini-guidance-chip:active {
+            transform: scale(.97);
+        }
+
+        .mini-guidance-chip.is-warn {
+            border-color: var(--warning-color);
+            color: var(--warning-color);
+        }
+
+        .mini-guidance-chip.is-danger {
+            border-color: var(--danger-color);
+            color: var(--danger-color);
+        }
+
+        .worksite-notices-dialog {
+            width: min(460px, calc(100vw - 24px));
+            max-height: min(82vh, 640px);
+            padding: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            overflow: hidden;
+        }
+
+        .worksite-notices-dialog::backdrop {
+            background: rgba(0, 0, 0, .55);
+        }
+
+        .worksite-notices-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .worksite-notices-head h2 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .worksite-notices-list {
+            list-style: none;
+            margin: 0;
+            padding: 10px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            max-height: 62vh;
+        }
+
+        .worksite-notice {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+        }
+
+        .worksite-notice-copy {
+            min-width: 0;
+        }
+
+        .worksite-notice-copy strong {
+            display: block;
+            font-size: 13px;
+        }
+
+        .worksite-notice-copy p {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .worksite-notice-empty {
+            justify-content: flex-start;
+            color: var(--text-muted);
+        }
+
+        .worksite-notice-review {
+            min-height: 44px;
+            min-width: 44px;
+            flex: none;
+            padding: 0 12px;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 420px) {
+            .mini-guidance {
+                padding: 8px 12px;
+            }
+            .top-nav {
+                padding: 0 12px;
+                gap: 6px;
+            }
+            .mini-guidance-chips {
+                margin-left: 0;
+                width: 100%;
+            }
+            .mini-guidance-status strong {
+                max-width: 36vw;
+            }
+        }
+
+        /* --- Panel de obra (Supabase) con lenguaje de obra --- */
+        #supabase-mini-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 4px 0 12px;
+        }
+
+        #supabase-mini-panel [hidden] {
+            display: none !important;
+        }
+
+        .supabase-card {
+            padding: 14px;
+            border-radius: 12px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .supabase-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .supabase-card-title {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .supabase-card-hint {
+            opacity: .8;
+            font-size: .8rem;
+        }
+
+        #supabase-mini-refresh {
+            padding: 6px 10px;
+            font-size: .82rem;
+            border-radius: 8px;
+            min-height: 44px;
+        }
+
+        .supabase-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .supabase-label {
+            font-size: .85rem;
+        }
+
+        #supabase-mini-panel .firebase-link-status {
+            margin: 0;
+        }
+
+        #supabase-mini-panel .firebase-link-details {
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        #supabase-mini-invite-details summary {
+            font-weight: 600;
+            cursor: pointer;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+
+        .supabase-invite-body {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        #supabase-mini-scanner {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #supabase-mini-scanner-video {
+            width: 100%;
+            max-height: 240px;
+            border-radius: 10px;
+            background: #000;
+            object-fit: cover;
+        }
+
+        #supabase-mini-summary {
+            margin: 0;
         }
 
         /* --- Selector de Vista --- */
@@ -2516,6 +2952,14 @@
                 transition-duration: 0.01ms !important;
                 scroll-behavior: auto !important;
             }
+            .mini-guidance,
+            .mini-guidance-chip,
+            .mini-guidance-dot,
+            .header-icon-btn,
+            .worksite-notices-dialog {
+                transition: none !important;
+                animation: none !important;
+            }
         }
     </style>
     <link rel="stylesheet" href="./firebase-link.css">
@@ -2526,16 +2970,43 @@
     <div class="top-nav">
         <button type="button" class="header-theme-btn" id="btn-theme-quick" onclick="toggleQuickTheme()" aria-label="Cambiar tema" title="Cambiar tema"><span class="ic" data-icon="sun"></span></button>
         <div class="app-title" id="section-title">Asistencia</div>
-        <button type="button" class="header-p2p-link" id="btn-attendance-link" data-p2p-state="unlinked" data-p2p-header-state="unlinked" onclick="openP2PTransferModal()" aria-label="Conexión directa sin vincular. Abrir Conexiones para vincular SA u otro Mini" title="Conexión directa sin vincular">
-            <span class="header-p2p-ring" aria-hidden="true">
-                <img class="header-p2p-app-icon" src="./sa-app-icon.svg" alt="" decoding="async">
-                <span class="header-p2p-state-dot"></span>
-                <span class="header-p2p-notification-badge" data-p2p-header-pending hidden></span>
-                <span class="header-p2p-online-badge" data-p2p-header-online hidden></span>
-            </span>
-            <span class="header-p2p-link-label">Estado de SA</span>
-        </button>
+        <div class="mini-header-actions" role="group" aria-label="Acciones de la obra">
+            <button type="button" class="header-p2p-link" id="btn-attendance-link" data-p2p-state="unlinked" data-p2p-header-state="unlinked" onclick="openP2PTransferModal()" aria-label="Conexiones de la obra. Abrir para conectar con tu obra o con otro teléfono" title="Conexiones de la obra">
+                <span class="header-p2p-ring" aria-hidden="true">
+                    <img class="header-p2p-app-icon" src="./sa-app-icon.svg" alt="" decoding="async">
+                    <span class="header-p2p-state-dot"></span>
+                    <span class="header-p2p-notification-badge" data-p2p-header-pending hidden></span>
+                    <span class="header-p2p-online-badge" data-p2p-header-online hidden></span>
+                </span>
+                <span class="header-p2p-link-label">Conexiones de la obra</span>
+            </button>
+            <button type="button" class="header-icon-btn" id="btn-worksite-notices" aria-label="Avisos: todo al día" title="Avisos" aria-haspopup="dialog" aria-controls="worksite-notices-dialog">
+                <span class="ic" data-icon="bell" aria-hidden="true"></span>
+                <span class="worksite-notices-count" id="worksite-notices-count" hidden aria-hidden="true"></span>
+            </button>
+            <button type="button" class="header-icon-btn header-account-btn" id="btn-worksite-account" aria-label="Mi cuenta" title="Mi cuenta" data-account-kind="icon">
+                <span class="header-account-initial" id="btn-worksite-account-initial" aria-hidden="true"></span>
+                <span class="ic" data-icon="employees" aria-hidden="true"></span>
+            </button>
+        </div>
     </div>
+    <div id="mini-guidance" class="mini-guidance" data-worksite-state="unlinked" data-tone="info" aria-live="polite" aria-label="Estado de la obra y acciones rápidas">
+        <div class="mini-guidance-status">
+            <span class="mini-guidance-dot" aria-hidden="true"></span>
+            <strong id="mini-guidance-work">Mini</strong>
+            <span class="mini-guidance-sep" aria-hidden="true">·</span>
+            <span id="mini-guidance-state">En este teléfono</span>
+        </div>
+        <select id="mini-guidance-project" class="mini-guidance-project" aria-label="Elegir obra" hidden inert aria-hidden="true"></select>
+        <div class="mini-guidance-chips" id="mini-guidance-chips"></div>
+    </div>
+    <dialog id="worksite-notices-dialog" class="worksite-notices-dialog" aria-labelledby="worksite-notices-title">
+        <div class="worksite-notices-head">
+            <h2 id="worksite-notices-title">Avisos de la obra</h2>
+            <button type="button" id="worksite-notices-close" class="header-icon-btn" aria-label="Cerrar avisos" title="Cerrar avisos"><span class="ic" data-icon="close" aria-hidden="true"></span></button>
+        </div>
+        <ul id="worksite-notices-list" class="worksite-notices-list"></ul>
+    </dialog>
 
     <!-- VISTA PRINCIPAL -->
     <div id="attendance-view">
@@ -3752,41 +4223,41 @@
                       <button type="button" id="cloud-field-leave-cancel" class="btn-full btn-secondary">Cancelar</button>
                     </section>
                 </section>
-                <section id="supabase-mini-panel" hidden aria-label="Revisiones y Supabase" style="display:flex;flex-direction:column;gap:10px;margin:4px 0 12px;">
-                    <div style="padding:14px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.32);display:flex;flex-direction:column;gap:8px;">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <section id="supabase-mini-panel" hidden aria-label="Obra y personal de la obra">
+                    <div class="supabase-card">
+                        <div class="supabase-card-head">
                             <div>
-                                <h3 style="margin:0;font-size:1rem;">Revisiones y Supabase</h3>
-                                <small style="opacity:0.8;font-size:0.8rem;">Envía hasta 31 días de asistencia por vez.</small>
+                                <h3 class="supabase-card-title">Conectar con tu obra</h3>
+                                <small class="supabase-card-hint">Por internet · Envía hasta 31 días de asistencia por vez.</small>
                             </div>
-                            <button type="button" id="supabase-mini-refresh" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;border-radius:8px;">Actualizar</button>
+                            <button type="button" id="supabase-mini-refresh" class="btn-secondary">Actualizar</button>
                         </div>
-                        <p id="supabase-mini-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
+                        <p id="supabase-mini-status" class="firebase-link-status" aria-live="polite"></p>
                         <button type="button" id="supabase-mini-login" class="btn-full btn-primary" hidden>Iniciar sesión con Google</button>
-                        <div id="supabase-mini-work" hidden style="display:flex;flex-direction:column;gap:8px;">
-                            <label for="supabase-mini-project" style="font-size:0.85rem;">Obra en Revisiones</label>
-                            <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada en Supabase"></select>
-                            <button type="button" id="supabase-mini-roster" class="btn-full btn-secondary">Recibir personal desde Revisiones</button>
-                            <label for="supabase-mini-date" style="font-size:0.85rem;margin-top:4px;">Fecha de asistencia</label>
+                        <div id="supabase-mini-work" class="supabase-field" hidden>
+                            <label for="supabase-mini-project" class="supabase-label">Obra autorizada</label>
+                            <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada"></select>
+                            <button type="button" id="supabase-mini-roster" class="btn-full btn-secondary">Actualizar equipo</button>
+                            <label for="supabase-mini-date" class="supabase-label">Fecha de asistencia</label>
                             <input type="date" id="supabase-mini-date" class="search-input">
                             <button type="button" id="supabase-mini-preview" class="btn-full btn-primary">Revisar asistencia</button>
                             <p id="supabase-mini-summary" role="status" aria-live="polite"></p>
                             <div id="supabase-mini-results"></div>
-                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary" hidden>Enviar a Revisiones</button>
+                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary" hidden>Enviar al supervisor</button>
                         </div>
                     </div>
-                    <details id="supabase-mini-invite-details" class="firebase-link-details" style="padding:12px;border-radius:12px;">
-                        <summary style="font-weight:600;cursor:pointer;">Unirse a una obra con QR o enlace de Revisiones</summary>
-                        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+                    <details id="supabase-mini-invite-details" class="firebase-link-details">
+                        <summary>Unirme a una obra con QR o enlace</summary>
+                        <div class="supabase-invite-body">
                             <button type="button" id="supabase-mini-scan-btn" class="btn-full btn-primary">Escanear código QR</button>
-                            <div id="supabase-mini-scanner" hidden style="display:flex;flex-direction:column;gap:8px;">
-                                <video id="supabase-mini-scanner-video" autoplay playsinline muted style="width:100%;max-height:240px;border-radius:10px;background:#000;object-fit:cover;"></video>
+                            <div id="supabase-mini-scanner" hidden>
+                                <video id="supabase-mini-scanner-video" autoplay playsinline muted></video>
                                 <button type="button" id="supabase-mini-scan-stop" class="btn-full btn-secondary">Cerrar cámara</button>
                             </div>
-                            <label for="supabase-mini-invite-input" style="font-size:0.85rem;">O pega el enlace / código de invitación</label>
+                            <label for="supabase-mini-invite-input" class="supabase-label">O pega el enlace o código de invitación</label>
                             <input type="text" id="supabase-mini-invite-input" class="search-input" placeholder="Pega el enlace o código de invitación">
                             <button type="button" id="supabase-mini-invite-btn" class="btn-full btn-secondary">Solicitar acceso a esta obra</button>
-                            <p id="supabase-mini-invite-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
+                            <p id="supabase-mini-invite-status" class="firebase-link-status" aria-live="polite"></p>
                         </div>
                     </details>
                 </section>
@@ -3917,6 +4388,7 @@
     <script src="./employee-proposal-sender.js"></script>
     <script src="./connection-menu.js"></script>
     <script src="./p2p-roster-ui.js"></script>
+    <script src="./mini-worksite-header.js"></script>
     <script src="./field-requests.js"></script>
     <script src="./field-requests-coordinator.js"></script>
     <script src="./field-requests-repository.js"></script>
@@ -6610,8 +7082,6 @@
                 if (el) el.classList.toggle('hidden', v !== view);
             });
             document.getElementById('section-title').textContent = VIEW_TITLES[view] || '';
-            const attendanceLink = document.getElementById('btn-attendance-link');
-            if (attendanceLink) attendanceLink.classList.toggle('hidden', view !== 'attendance');
             currentView = view;
             document.body.classList.toggle('comida-mode', view === 'comida');
             if (view === 'attendance') updateDashboard();
@@ -8940,6 +9410,12 @@
                     showToast('Error al copiar al portapapeles ❌');
                 });
         };
+
+        try {
+            window.miniWorksiteHeaderView = window.MiniWorksiteHeader?.mount({ document, window });
+        } catch (error) {
+            console.warn('Mini: no se pudo montar la cabecera de obra.', error);
+        }
 
         bootStorage().finally(init);
     </script>
