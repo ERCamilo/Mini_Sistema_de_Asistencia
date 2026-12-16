@@ -1,6 +1,14 @@
 {
-  "version": "2.20.0",
+  "version": "2.21.0",
   "changelog": [
+    {
+      "version": "2.21.0",
+      "date": "2026-12-16",
+      "title": "Acceso rápido a sincronización",
+      "items": [
+        "Abre el menú de nube para acceder al envío de asistencia y a la recepción de personal de tu obra."
+      ]
+    },
     {
       "version": "2.20.0",
       "date": "2026-12-15",

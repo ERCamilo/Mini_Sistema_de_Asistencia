@@ -7,8 +7,9 @@
         root.MiniAppVersion = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     // BEGIN VERSION POLICY
-    const APP_VERSION = '2.20.0';
+    const APP_VERSION = '2.21.0';
     const CHANGELOG = [
+        { version: '2.21.0', date: '2026-12-16', title: 'Acceso rápido a sincronización', items: ['Abre el menú de nube para acceder al envío de asistencia y a la recepción de personal de tu obra.'] },
         { version: '2.20.0', date: '2026-12-15', title: 'Envío de asistencias por período', items: ['En Conexiones puedes elegir hasta 31 días y revisar las personas y horas de cada fecha antes de enviar a Revisiones.', 'Consulta qué días se recibieron y reintenta los pendientes. Los días sin presentes se omiten.'] },
         { version: '2.19.10', date: '2026-12-15', title: 'Personal y asistencia completos con Revisiones', items: ['Se corrige la revisión del personal recibido desde Revisiones para aceptar todos los puestos y el sueldo autorizado sin errores.', 'Al enviar la asistencia diaria a Revisiones ahora viajan también el puesto del día, el sueldo y el personal nuevo agregado en obra.'] },
         { version: '2.19.9', date: '2026-12-15', title: 'Corrección al recibir personal desde Revisiones', items: ['Se corrige un error al revisar el personal recibido desde Revisiones para que se aplique sin rechazar campos adicionales del calendario.'] },
