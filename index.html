@@ -192,7 +192,7 @@
         /* --- Header & Nav --- */
         .top-nav {
             display: grid;
-            grid-template-columns: 48px minmax(0, 1fr) 48px;
+            grid-template-columns: 48px minmax(0, 1fr) 44px 48px;
             align-items: center;
             gap: 8px;
             height: var(--topbar-h);
@@ -2526,6 +2526,7 @@
     <div class="top-nav">
         <button type="button" class="header-theme-btn" id="btn-theme-quick" onclick="toggleQuickTheme()" aria-label="Cambiar tema" title="Cambiar tema"><span class="ic" data-icon="sun"></span></button>
         <div class="app-title" id="section-title">Asistencia</div>
+        <button type="button" class="menu-btn" id="btn-cloud-exchange" aria-label="Intercambio con la nube" aria-haspopup="dialog" title="Intercambio con la nube"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h11a4 4 0 0 0 .6-8A7 7 0 0 0 5 9a4.5 4.5 0 0 0 2 9Z"/></svg></button>
         <button type="button" class="header-p2p-link" id="btn-attendance-link" data-p2p-state="unlinked" data-p2p-header-state="unlinked" onclick="openP2PTransferModal()" aria-label="Conexión directa sin vincular. Abrir Conexiones para vincular SA u otro Mini" title="Conexión directa sin vincular">
             <span class="header-p2p-ring" aria-hidden="true">
                 <img class="header-p2p-app-icon" src="./sa-app-icon.svg" alt="" decoding="async">
@@ -2536,6 +2537,51 @@
             <span class="header-p2p-link-label">Estado de SA</span>
         </button>
     </div>
+
+    <dialog id="cloud-exchange-dialog" aria-labelledby="cloud-exchange-title" style="width:min(360px,calc(100% - 32px));max-height:90dvh;overflow:auto;border:1px solid var(--border-color);border-radius:18px;padding:16px;background:var(--card-bg);color:var(--text-color);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 id="cloud-exchange-title" style="font-size:1.1rem;margin:0">Sincronización</h2><button type="button" class="menu-btn" id="cloud-exchange-close" aria-label="Cerrar">×</button></div>
+        <p style="color:var(--text-muted);font-size:.85rem">Selecciona una operación. Podrás comprobar la obra antes de continuar.</p>
+        <div style="display:grid;gap:10px">
+            <button type="button" class="btn-full btn-primary" id="cloud-exchange-upload" style="min-height:44px">↑ Subir asistencia</button>
+            <button type="button" class="btn-full btn-secondary" id="cloud-exchange-download" style="min-height:44px">↓ Descargar personal</button>
+        </div>
+        <p id="cloud-exchange-feedback" role="status" style="color:var(--text-muted);font-size:.85rem"></p>
+    </dialog>
+    <style>
+      #cloud-exchange-dialog::backdrop {background:rgba(0,0,0,.55)}
+      #cloud-exchange-dialog[open] {animation:cloud-exchange-enter .18s ease-out}
+      @keyframes cloud-exchange-enter {from {opacity:0;transform:translateY(8px) scale(.98)} to {opacity:1;transform:none}}
+      @media(prefers-reduced-motion:reduce){#cloud-exchange-dialog[open]{animation:none}}
+    </style>
+    <script>
+    (() => {
+      const d=document, dialog=d.getElementById('cloud-exchange-dialog'), trigger=d.getElementById('btn-cloud-exchange'), feedback=d.getElementById('cloud-exchange-feedback');
+      let navigating=false;
+      trigger.addEventListener('click',()=>{if(!dialog.open){feedback.textContent='';dialog.showModal();}});
+      d.getElementById('cloud-exchange-close').addEventListener('click',()=>dialog.close());
+      dialog.addEventListener('close',()=>{if(!navigating)trigger.focus();});
+      async function route(id){
+        if(navigating)return;
+        if(!window.miniSupabaseSyncView || typeof window.openP2PTransferModal!=='function'){feedback.textContent='La conexión con la nube no está disponible. Revisa Ajustes > Conexiones.';return;}
+        navigating=true;
+        dialog.close();
+        try{
+          await window.openP2PTransferModal('internet');
+          const panel=d.getElementById('supabase-mini-panel');
+          const target=d.getElementById(id);
+          const project=d.getElementById('supabase-mini-project');
+          const visible=el=>el && !el.closest('[hidden]') && el.getClientRects().length>0;
+          const next=visible(target)&&!target.disabled?target:visible(project)?project:visible(panel)?panel:null;
+          if(next){if(next===panel)panel.tabIndex=-1;next.scrollIntoView({block:'nearest'});next.focus();}
+        }catch(error){
+          feedback.textContent='No se pudo abrir la conexión. Inténtalo desde Ajustes.';
+          if(!dialog.open)dialog.showModal();
+        }finally{navigating=false;}
+      }
+      d.getElementById('cloud-exchange-upload').addEventListener('click',()=>void route('supabase-mini-preview'));
+      d.getElementById('cloud-exchange-download').addEventListener('click',()=>void route('supabase-mini-roster'));
+    })();
+    </script>
 
     <!-- VISTA PRINCIPAL -->
     <div id="attendance-view">
