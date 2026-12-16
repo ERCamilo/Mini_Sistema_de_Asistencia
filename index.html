@@ -189,10 +189,16 @@
             transition: background-color 0.3s ease, color 0.3s ease;
         }
 
+        #mini-cloud-dialog { box-sizing:border-box; width:min(92vw,420px); max-height:85vh; overflow:auto; padding:20px; border:1px solid var(--border-color); border-radius:18px; background:var(--card-bg); color:var(--text-color); }
+        #mini-cloud-dialog::backdrop { background:rgba(0,0,0,.55); }
+        #mini-cloud-dialog .btn-full { min-height:44px; margin-top:10px; text-align:left; }
+        #mini-cloud-dialog .mini-cloud-close { text-align:center; }
+        #mini-cloud-dialog p { color:var(--text-muted); }
+        @media (max-width:360px) { .top-nav { padding-inline:8px; gap:4px; } }
         /* --- Header & Nav --- */
         .top-nav {
             display: grid;
-            grid-template-columns: 48px minmax(0, 1fr) 48px;
+            grid-template-columns: 48px minmax(0, 1fr) 44px 48px;
             align-items: center;
             gap: 8px;
             height: var(--topbar-h);
@@ -2526,6 +2532,7 @@
     <div class="top-nav">
         <button type="button" class="header-theme-btn" id="btn-theme-quick" onclick="toggleQuickTheme()" aria-label="Cambiar tema" title="Cambiar tema"><span class="ic" data-icon="sun"></span></button>
         <div class="app-title" id="section-title">Asistencia</div>
+        <button type="button" id="mini-cloud-quick" class="menu-btn mini-cloud-quick" aria-label="Intercambio de información en la nube" aria-haspopup="dialog" aria-controls="mini-cloud-dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 1 1 1-9.9A7 7 0 0 1 21 12a4 4 0 0 1-4 6Z"/></svg></button>
         <button type="button" class="header-p2p-link" id="btn-attendance-link" data-p2p-state="unlinked" data-p2p-header-state="unlinked" onclick="openP2PTransferModal()" aria-label="Conexión directa sin vincular. Abrir Conexiones para vincular SA u otro Mini" title="Conexión directa sin vincular">
             <span class="header-p2p-ring" aria-hidden="true">
                 <img class="header-p2p-app-icon" src="./sa-app-icon.svg" alt="" decoding="async">
@@ -2536,6 +2543,53 @@
             <span class="header-p2p-link-label">Estado de SA</span>
         </button>
     </div>
+
+    <dialog id="mini-cloud-dialog" aria-labelledby="mini-cloud-title">
+        <h2 id="mini-cloud-title">Sincronización</h2>
+        <p>Selecciona la obra antes de intercambiar información.</p>
+        <button type="button" class="btn-full btn-primary" data-cloud-quick="upload">Subir asistencia</button>
+        <button type="button" class="btn-full btn-secondary" data-cloud-quick="download">Descargar personal</button>
+        <p id="mini-cloud-feedback" role="status" aria-live="polite"></p>
+        <button type="button" class="btn-full btn-secondary mini-cloud-close" id="mini-cloud-close">Cancelar</button>
+    </dialog>
+    <script>
+    (() => {
+      const trigger = document.getElementById('mini-cloud-quick');
+      const dialog = document.getElementById('mini-cloud-dialog');
+      const feedback = document.getElementById('mini-cloud-feedback');
+      let navigating = false;
+      trigger.addEventListener('click', () => {
+        feedback.textContent = '';
+        if (!dialog.open) dialog.showModal();
+      });
+      document.getElementById('mini-cloud-close').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('close', () => { if (!navigating) trigger.focus(); });
+      for (const button of dialog.querySelectorAll('[data-cloud-quick]')) {
+        button.addEventListener('click', async () => {
+          if (navigating) return;
+          if (!window.miniSupabaseSyncView || typeof window.openP2PTransferModal !== 'function') {
+            feedback.textContent = 'La sincronización no está disponible. Revisa la configuración de Conexiones.';
+            return;
+          }
+          navigating = true;
+          dialog.close();
+          try {
+            await window.openP2PTransferModal('internet');
+            const panel = document.getElementById('supabase-mini-panel');
+            const project = document.getElementById('supabase-mini-project');
+            const target = document.getElementById(button.dataset.cloudQuick === 'upload' ? 'supabase-mini-date' : 'supabase-mini-roster');
+            const visible = el => el && el.getClientRects().length && !el.closest('[hidden]');
+            const focus = visible(project) && project.options.length > 1 ? project : visible(target) && !target.disabled ? target : document.getElementById('supabase-mini-login');
+            if (visible(focus)) { focus.scrollIntoView({block:'center'}); focus.focus(); }
+            else if (visible(panel)) panel.scrollIntoView({block:'start'});
+          } catch (error) {
+            feedback.textContent = 'No se pudo abrir la sincronización. Inténtalo nuevamente.';
+            if (!dialog.open) dialog.showModal();
+          } finally { navigating = false; }
+        });
+      }
+    })();
+    </script>
 
     <!-- VISTA PRINCIPAL -->
     <div id="attendance-view">
