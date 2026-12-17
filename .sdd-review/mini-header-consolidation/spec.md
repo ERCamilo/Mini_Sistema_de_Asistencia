@@ -1,0 +1,2 @@
+# Consolidación del encabezado · PR #60
+Integrar las aportaciones compatibles del #63, sin reemplazar los flujos protegidos de intercambio y revisión de 2.23.0. Reutilizar el selector autorizado, avisos de los monitores vigentes y foto Google validada por ConnectionMenu. Mantener una única cabecera, visibilidad del acceso a Conexiones desde otras vistas y confirmación explícita de las operaciones.

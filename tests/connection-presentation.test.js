@@ -191,7 +191,7 @@ test('link choices cover the three real links with one tap each and explain a di
  const {describeLinkChoices}=require('../connection-presentation.js');
  const all=describeLinkChoices({internetAvailable:true});
  assert.deepEqual(all.map(c=>c.key),['internet','direct','mini']);
- assert.deepEqual(all.map(c=>c.title),['Obra de SA por internet','SA, conexión directa','Otro Mini']);
+ assert.deepEqual(all.map(c=>c.title),['Conectar con mi obra','SA, conexión directa','Otro Mini (respaldo)']);
  assert.ok(all.every(c=>c.disabled===false&&c.reason===''&&c.hint.length>0&&c.hint.length<=90));
  const offline=describeLinkChoices({internetAvailable:false});
  assert.equal(offline[0].disabled,true);assert.equal(offline[0].reason,'Google no está disponible en esta versión.');

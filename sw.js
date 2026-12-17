@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.20.0-20261215-194533-816';
+const CACHE_VERSION = 'asistencia-v2.24.0-20261217-063819-557';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 
@@ -41,6 +41,7 @@ const PRECACHE_ASSETS = [
   './firebase-link.js',
   './cloud-field.js',
   './supabase-mini.js',
+  './mini-header.js',
   './attendance-days.js',
   './connection-notifications.js',
   './connection-presentation.js',
@@ -76,6 +77,7 @@ const PRECACHE_ASSETS = [
   './employee-positions.js',
   './sheet-import.js',
   './sa-roster-import.js',
+  './roster-decisions.js',
   './p2p-core.js',
   './private-turn.js',
   './private-turn-bootstrap.js',

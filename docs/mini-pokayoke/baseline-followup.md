@@ -1,0 +1,3 @@
+# B00 — Seguimiento de baseline
+Run [49909385555](https://github.com/ERCamilo/Mini_Sistema_de_Asistencia/actions/runs/49909385555), SHA 650bfb6b03003322c23ee643a5757ff5c3585aa3: 1354/1354 unitarias, 97/97 navegador, 57/57 conexiones, total 1508/1508. Sin omitidas. El fallo previo de recarga no reapareció; causa no determinada. No desactivar prueba.
+V7 recuperada: 126796 bytes, SHA256 e4e10181af224b9f518d2cce57ecf106165ea0dd7423458d467582615f3c4a60 verificado nuevamente. Incorporación de bytes pendiente. Contratos servidor y revisión independiente pendientes. CI del commit posterior dd131762 estaba en curso. B00 sigue abierto.

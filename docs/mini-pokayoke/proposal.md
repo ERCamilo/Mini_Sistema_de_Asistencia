@@ -1,0 +1,3 @@
+# B00 — Mini Poka-yoke
+Issues #51–#59. Base 2.20.0. Referencia visual V7 aprobada; archivo y huella pendientes de incorporar y verificar.
+Objetivo: comunicación visual, recepción de personal, envío y conciliación sin pérdida de datos. Reutilizar MiniNotice, MiniAttendanceDays, MiniCloudField, ComidaUI y P2P. No modificar producción en B00. Entregas incrementales B01–B07; revisión independiente obligatoria.

@@ -3194,8 +3194,8 @@
 
   function buildRosterReviewModel(text) {
     const parsed=JSON.parse(text);
-    const roster=root.SaRosterImport.normalizeSaRoster(parsed);
-    const current=Array.isArray(root.users)?root.users:(root.employeeRepository?.getAll?.()||[]);
+    const roster=root.SaRosterImport.normalizeReviewRoster(parsed);
+    const current=root.miniReviewEmployees();
     const plan=root.SaRosterImport.buildSaImportPlan(current,roster,root.EmployeeNumberRules);
     const currentByTuple=new Map(current.filter(u=>u?.saProjectId&&u?.saEmployeeId).map(u=>[rosterTuple(u.saProjectId,u.saEmployeeId),u]));
     const rawByTuple=new Map((parsed.employees||[]).map(r=>[rosterTuple(r.saProjectId||parsed.saProjectId,r.saEmployeeId),r]));
@@ -3241,22 +3241,15 @@
     let model;
     try{model=buildRosterReviewModel(pendingRoster.text);}catch(error){return renderError(error);}
     pendingRoster.reviewModel=model;
-    pendingRoster.resolutions=pendingRoster.resolutions||{};
+    model.snapshot=root.MiniRosterDecisions.snapshot(model.current);
     const conflictCount=model.plan.reconciliationCandidates.length;
-    const handled=model.plan.reconciliationCandidates.filter(c=>hasOwn(pendingRoster.resolutions,rosterTuple(c.saProjectId,c.saEmployeeId))).length;
-    const allHandled=handled===conflictCount;
+    const allHandled=conflictCount===0;
     const detailRows=[
       ...model.updates.map(x=>`<li><span class="mini-roster-state is-warning">Cambio</span><strong>${esc(x.incoming.name)}</strong><span>${x.changes.map(esc).join(' · ')}</span></li>`),
       ...model.creates.map(x=>`<li><span class="mini-roster-state is-info">Nuevo</span><strong>${esc(x.incoming.name)}</strong><span>Se agregará a Mini · ficha ${esc(x.incoming.number)}</span></li>`)
     ].join('');
     const missingRows=model.missing.map(u=>`<li><strong>${esc(u.name||u.saEmployeeId)}</strong><span>Ya no aparece en este roster de SA · se conservará en Mini</span></li>`).join('');
-    const conflicts=model.plan.reconciliationCandidates.map(c=>{
-      const key=rosterTuple(c.saProjectId,c.saEmployeeId);
-      const chosen=pendingRoster.resolutions[key];
-      const choices=c.candidates.map(candidate=>`<button type="button" class="mini-roster-choice ${chosen===candidate.id?'is-selected':''}" data-roster-choice="${esc(key)}" data-local-id="${esc(candidate.id)}">${vectorIcon(chosen===candidate.id?'check':'link',15)}<span><strong>Vincular con ${esc(candidate.name)}</strong><small>Ficha ${esc(candidate.number)} · conserva el ID local</small></span></button>`).join('');
-      return `<section class="mini-roster-conflict-card"><div class="mini-roster-conflict-head"><span class="mini-roster-state is-warning">Conflicto</span><div><strong>${esc(c.name)}</strong><small>SA ID ${esc(c.saEmployeeId)} · ficha ${esc(c.number)}</small></div></div><p>La ficha ya pertenece a un empleado local. Elige el vínculo correcto o deja este registro fuera de esta importación.</p><div class="mini-roster-choice-grid">${choices}<button type="button" class="mini-roster-choice ${chosen==='skip'?'is-selected':''}" data-roster-choice="${esc(key)}" data-local-id="skip">${vectorIcon(chosen==='skip'?'check':'close',15)}<span><strong>No vincular ahora</strong><small>Este registro de SA se omitirá en esta aplicación</small></span></button></div></section>`;
-    }).join('');
-    const baseHint=!allHandled?`Resuelve ${conflictCount-handled} conflicto${conflictCount-handled===1?'':'s'} para aplicar.`:'Los cambios están listos para aplicar en Mini.';
+    const baseHint='Los cambios están listos para aplicar en Mini.';
     let versionDecision = null;
     try {
       const target = (model && model.roster) || (model && model.parsed) || JSON.parse(pendingRoster.text);
@@ -3270,31 +3263,42 @@
     const versionBanner = `<div class="mini-roster-version is-${esc(versionOutcome)}" role="status" aria-live="polite">${vectorIcon(versionIcon(versionOutcome),16)}<div><strong>${esc(recovery ? 'Recuperar personal' : versionLabel(versionOutcome))}</strong><span>${esc(recovery ? 'El personal de este Mini está vacío. Revisa esta lista para recuperarlo.' : versionDetail(versionOutcome))}</span></div></div>`;
     const hint = !versionCanApply ? versionDetail(versionOutcome) : baseHint;
     const canApply = allHandled && versionCanApply;
-    morphShell(()=>{body().innerHTML=`<div class="mini-p2p-step mini-roster-review">${backButton('Personal recibido')}<div class="mini-roster-flow-head"><div class="mini-p2p-mode-chip">${vectorIcon('users',15)}<span>REVISIÓN SA</span></div><span class="mini-roster-step-count">2 / 3</span></div><div><h3>Actualizar personal</h3><p>${esc(pendingRoster.contextLabel||peerName(pendingRoster.peer))} · Personal autorizado</p></div>${versionBanner}<div class="mini-roster-metrics">${rosterMetric('add','Nuevos',model.creates.length,'is-info')}${rosterMetric('edit','Modificados',model.updates.length,'is-warning')}${rosterMetric('check','Sin cambios',model.unchangedCount,'is-success')}${conflictCount?rosterMetric('conflict','Conflictos',conflictCount,'is-danger'):''}</div>${model.missing.length?`<div class="mini-roster-notice">${vectorIcon('warning',17)}<div><strong>${model.missing.length} empleado${model.missing.length===1?'':'s'} ya no aparece${model.missing.length===1?'':'n'} en este roster</strong><span>Mini los conservará. La sincronización de roster no elimina historial ni personal automáticamente.</span></div></div>`:''}${(detailRows||missingRows)?`<details open class="mini-roster-details"><summary>${vectorIcon('inbox',16)}<span>Ver detalle de cambios</span>${countBadge(model.updates.length+model.creates.length+model.missing.length,'cambios')}${vectorIcon('chevronRight',15)}</summary><ul>${detailRows}${missingRows}</ul></details>`:''}${conflicts?`<div class="mini-roster-conflicts"><div class="mini-roster-section-head"><h4>Resolver vínculos</h4>${countBadge(conflictCount,'conflictos')}<span>${handled} / ${conflictCount}</span></div>${conflicts}</div>`:''}<footer class="mini-roster-footer"><span class="mini-roster-hint">${esc(hint)}</span>${primary('Aplicar actualización','data-apply-roster '+(canApply?'':'disabled'),'check')}${secondary('Revisar después','data-roster-later','chevronRight')}</footer></div>`;});
+    morphShell(()=>{body().innerHTML=`<div class="mini-p2p-step mini-roster-review">${backButton('Personal recibido')}<div class="mini-roster-flow-head"><div class="mini-p2p-mode-chip">${vectorIcon('users',15)}<span>REVISIÓN SA</span></div><span class="mini-roster-step-count">2 / 3</span></div><div><h3>Actualizar personal</h3><p>${esc(pendingRoster.contextLabel||peerName(pendingRoster.peer))} · Personal autorizado</p></div>${versionBanner}<div class="mini-roster-metrics">${rosterMetric('add','Nuevos',model.creates.length,'is-info')}${rosterMetric('edit','Modificados',model.updates.length,'is-warning')}${rosterMetric('check','Sin cambios',model.unchangedCount,'is-success')}${conflictCount?rosterMetric('conflict','Conflictos',conflictCount,'is-danger'):''}</div>${model.missing.length?`<div class="mini-roster-notice">${vectorIcon('warning',17)}<div><strong>${model.missing.length} empleado${model.missing.length===1?'':'s'} ya no aparece${model.missing.length===1?'':'n'} en este roster</strong><span>Mini los conservará. La sincronización de roster no elimina historial ni personal automáticamente.</span></div></div>`:''}${(detailRows||missingRows)?`<details open class="mini-roster-details"><summary>${vectorIcon('inbox',16)}<span>Ver detalle de cambios</span>${countBadge(model.updates.length+model.creates.length+model.missing.length,'cambios')}${vectorIcon('chevronRight',15)}</summary><ul>${detailRows}${missingRows}</ul></details>`:''}${conflictCount?'<div class="mini-roster-conflicts" aria-label="Resolver vínculos"></div>':''}<footer class="mini-roster-footer"><span class="mini-roster-hint">${esc(hint)}</span>${primary('Aplicar actualización','data-apply-roster '+(canApply?'':'disabled'),'check')}${secondary('Revisar después','data-roster-later','chevronRight')}</footer></div>`;});
     body().querySelector('[data-back]')?.addEventListener('click',renderRosterReceived);
     body().querySelector('[data-roster-later]')?.addEventListener('click',renderHome);
-    body().querySelectorAll('[data-roster-choice]').forEach(btn=>btn.addEventListener('click',()=>{pendingRoster.resolutions[btn.dataset.rosterChoice]=btn.dataset.localId;reviewPendingRoster();}));
+    model.decisions=root.MiniRosterDecisions.mount(body(),model.plan,model.current,versionCanApply);
     body().querySelector('[data-apply-roster]')?.addEventListener('click',applyReviewedRoster);
+  }
+
+  function reviewIsCurrent(review){
+    if(pendingRoster.valid && !pendingRoster.valid()){
+      renderError(new Error('Cambió la cuenta o la obra. Descarga el personal de nuevo.'));
+      return false;
+    }
+    const decision=classifyReviewedRosterForUi(review.roster);
+    if(!['first','newer'].includes(decision?.outcome)){
+      renderError(new Error(versionBlockedMessage(decision?.outcome||'ambiguous')));
+      return false;
+    }
+    if(review.snapshot!==root.MiniRosterDecisions.snapshot(root.miniReviewEmployees())){
+      review.decisions.invalidate(reviewPendingRoster);
+      return false;
+    }
+    return true;
   }
 
   async function applyReviewedRoster(){
     if(!pendingRoster?.reviewModel||typeof root.applyReviewedSaRoster!=='function'){toast('No se pudo aplicar el roster revisado.');return;}
-    try {
-      const target = (pendingRoster.reviewModel && pendingRoster.reviewModel.roster) || (pendingRoster.reviewModel && pendingRoster.reviewModel.parsed) || null;
-      if (target) {
-        const recheck = classifyReviewedRosterForUi(target);
-        const outcome = (recheck && recheck.outcome) || 'ambiguous';
-        if (outcome !== 'first' && outcome !== 'newer') { renderError(new Error(versionBlockedMessage(outcome))); return; }
-      }
-    } catch (_) {}
-    const confirmedLinks=Object.entries(pendingRoster.resolutions||{}).filter(([,localId])=>localId!=='skip').map(([key,localId])=>{const [saProjectId,saEmployeeId]=JSON.parse(key);return{saProjectId,saEmployeeId,localId};});
+    const review=pendingRoster.reviewModel;
     try{
+      if(!reviewIsCurrent(review))return;
+      const confirmedLinks=review.decisions.links();
       const result=await root.applyReviewedSaRoster({text:pendingRoster.text,confirmedLinks,source:pendingRoster.transport==='firebase'?'sa-firebase':'sa-p2p'});
       const skipped=result.skippedCount||0;
       const model=pendingRoster.reviewModel;
       const linkedCount=confirmedLinks.length;
       const appliedDigest = String(pendingRoster.sha256 || '').toLowerCase().trim();
-      morphShell(()=>{body().innerHTML=`<div class="mini-p2p-step mini-roster-result"><div class="mini-roster-flow-head"><div class="mini-p2p-mode-chip">${vectorIcon('check',15)}<span>APLICADO</span></div><span class="mini-roster-step-count">3 / 3</span></div><div class="mini-p2p-result"><span class="mini-p2p-result-icon">${vectorIcon('check',20)}</span><div class="mini-p2p-result-copy"><h3>Personal actualizado</h3><p>El personal está actualizado. La asistencia anterior se conserva.</p></div></div><div class="mini-roster-metrics">${rosterMetric('add','Agregados',result.createdCount||0,'is-info')}${rosterMetric('edit','Con cambios',(model?.updates?.length||0)+linkedCount,'is-success')}${rosterMetric('check','Sin cambios',model?.unchangedCount||0,'is-success')}${rosterMetric('warning','Omitidos',skipped,skipped?'is-warning':'is-success')}</div>${skipped?`<div class="mini-roster-notice">${vectorIcon('warning',17)}<div><strong>${skipped} registro${skipped===1?' quedó':'s quedaron'} sin vincular</strong><span>Puedes volver a actualizar el personal y resolverlos más adelante.</span></div></div>`:''}<div class="mini-p2p-actions">${primary('Finalizar','data-finish-roster','check')}</div></div>`;});
+      morphShell(()=>{body().innerHTML=`<div class="mini-p2p-step mini-roster-result"><div class="mini-roster-flow-head"><div class="mini-p2p-mode-chip">${vectorIcon('check',15)}<span>APLICADO</span></div><span class="mini-roster-step-count">3 / 3</span></div><div class="mini-p2p-result"><span class="mini-p2p-result-icon">${vectorIcon('check',20)}</span><div class="mini-p2p-result-copy"><h3>Personal actualizado</h3><p>Se aplicó tu selección. La asistencia anterior se conserva.</p></div></div><div class="mini-roster-metrics">${rosterMetric('add','Agregados',result.createdCount||0,'is-info')}${rosterMetric('edit','Con cambios',(model?.updates?.length||0)+linkedCount,'is-success')}${rosterMetric('check','Sin cambios',model?.unchangedCount||0,'is-success')}${rosterMetric('warning','Omitidos',skipped,skipped?'is-warning':'is-success')}</div>${skipped?`<div class="mini-roster-notice">${vectorIcon('warning',17)}<div><strong>${skipped} registro${skipped===1?' quedó':'s quedaron'} sin vincular</strong><span>Las fichas omitidas conservan sus datos locales.</span></div></div>`:''}<div class="mini-p2p-actions">${primary('Finalizar','data-finish-roster','check')}</div></div>`;});
       try { signalTerminalSuccess(appliedDigest ? ('roster-applied:' + appliedDigest) : 'roster-applied', { title: 'Personal actualizado', detail: String(result.createdCount || 0) + ' agregados en Mini.' }); } catch (_) {}
       try {
         const appliedPeer = pendingRoster.peer || null;
@@ -3330,7 +3334,7 @@
   async function openP2PTransferModal(method){await renderHome();connectionsMenu?.show(method==='direct'||method==='internet'?method:undefined);}
   async function openP2PPairingScanner(){await renderQrScanner();}
   root.MiniEmployeeSender?.configure({getChannel: peerId => (activeManualPeerId===peerId ? activeChannel : passivePeerListeners.get(peerId)?.channel) || null, ensureChannel: peer => ensurePeerListener(peer)});
-  root.reviewFirebaseRoster=async payload=>{
+  root.reviewFirebaseRoster=async (payload,valid)=>{
     if(!root.SaRosterImport)throw new Error('Validador de personal no disponible.');
     root.SaRosterImport.normalizeSaRoster(payload);
     const supabaseOption=document.getElementById('supabase-mini-project')?.selectedOptions?.[0];
@@ -3338,7 +3342,7 @@
     const contextLabel=supabaseOption?.value===payload.saProjectId&&supabaseOption.textContent?.trim()
       ? supabaseOption.textContent.trim()
       : (cloudOption?.dataset.projectId===payload.saProjectId?cloudOption.textContent:'SA');
-    pendingRoster={text:JSON.stringify(payload),peer:null,transport:'firebase',contextLabel,employeeCount:payload.employees.length};
+    pendingRoster={valid,text:JSON.stringify(payload),peer:null,transport:'firebase',contextLabel,employeeCount:payload.employees.length};
     shell();connectionsMenu?.review('internet');renderRosterReceived();
   };
   root.openP2PTransferModal=openP2PTransferModal;

@@ -64,9 +64,9 @@
     /** The three real links, in the order shown by Vincular. One tap on each enters its flow. */
     function describeLinkChoices(o) {
         return [
-            { key: 'internet', title: 'Obra de SA por internet', hint: 'Con tu cuenta Google. Envía asistencia y recibe personal desde cualquier lugar.', disabled: !o.internetAvailable, reason: o.internetAvailable ? '' : 'Google no está disponible en esta versión.' },
-            { key: 'direct', title: 'SA, conexión directa', hint: 'Escanea su QR o escribe su código. Ambos equipos abiertos.', disabled: false, reason: '' },
-            { key: 'mini', title: 'Otro Mini', hint: 'Para pasar copias de seguridad entre dos Minis.', disabled: false, reason: '' }
+            { key: 'internet', title: 'Conectar con mi obra', hint: 'Con Google. Envía asistencia y recibe personal del supervisor por internet.', disabled: !o.internetAvailable, reason: o.internetAvailable ? '' : 'Google no está disponible en esta versión.' },
+            { key: 'direct', title: 'SA, conexión directa', hint: 'Con el supervisor cerca. Escanea su QR o escribe su código. Ambos equipos abiertos.', disabled: false, reason: '' },
+            { key: 'mini', title: 'Otro Mini (respaldo)', hint: 'Para pasar copias de seguridad entre dos Minis.', disabled: false, reason: '' }
         ];
     }
     function describeAccountButton(o) {

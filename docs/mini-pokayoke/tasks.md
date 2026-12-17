@@ -1,0 +1,3 @@
+# Plan y puertas de salida
+B00 #52: publicar SDD; incorporar V7 y verificar SHA; confirmar servidor; ejecutar baseline o documentar bloqueo; revisión independiente. No cerrado.
+B01 #53: inventario visual, tokens, MiniNotice, animaciones, accesibilidad. B02 #54: header y centro de tareas. B03 #55: recepción versionada. B04 #56: cola durable, selección y recibos. B05 #57: conciliación. B06 #58: conexiones. B07 #59: integración real aislada y regresión. Cada bloque: baseline verde, prueba roja, implementación verde, evidencia y revisión. No fusionar ni desplegar producción sin autorización y gates.

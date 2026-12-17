@@ -307,6 +307,15 @@ interface SaApplyResult {
     return normalized;
   }
 
+  // Interactive review targets a single worksite. File imports can span multiple sites.
+  function normalizeReviewRoster(value: unknown): SaNormalizedRoster {
+    const roster = normalizeSaRoster(value);
+    if (roster.employees.some(employee => employee.saProjectId !== roster.saProjectId)) {
+      throw new Error('La plantilla contiene una ficha de otra obra. Solicita una lista corregida.');
+    }
+    return roster;
+  }
+
   function tupleKey(saProjectId: string, saEmployeeId: string): string {
     return JSON.stringify([saProjectId, saEmployeeId]);
   }
@@ -468,6 +477,10 @@ interface SaApplyResult {
       if (!candidate.candidates.some(c => c.id === link.localId)) {
         throw new Error('SA roster confirmation targets an employee that does not share the number');
       }
+      const owners = existingUsers.filter(user => user.id === link.localId);
+      if (owners.length !== 1 || owners[0].saProjectId || owners[0].saEmployeeId) {
+        throw new Error('Este empleado ya tiene un vínculo o su identidad es ambigua.');
+      }
       if (confirmedByTuple.has(key)) throw new Error('SA roster duplicate confirmation link');
       confirmedByTuple.set(key, link.localId);
     }
@@ -616,6 +629,7 @@ interface SaApplyResult {
     RECORD_ALLOWLIST,
     classifyImportPayload,
     normalizeSaRoster,
+    normalizeReviewRoster,
     buildSaImportPlan,
     applySaRosterToUsers
   };

@@ -297,7 +297,7 @@
         }
     }
     function mount(options) {
-        var _a;
+        var _a, _b, _c;
         const d = options.document;
         const panel = d.getElementById('supabase-mini-panel');
         if (!panel)
@@ -358,14 +358,115 @@
             }
         });
         function setStatus(message) {
-            if (statusEl)
+            if (statusEl) {
+                delete statusEl.dataset.offline;
                 statusEl.textContent = message;
+            }
         }
         function setInviteStatus(message) {
             if (inviteStatusEl)
                 inviteStatusEl.textContent = message;
         }
+        const cloud = d.getElementById('mini-cloud');
+        const dialog = d.getElementById('mini-exchange');
+        const hint = d.getElementById('exchange-scope');
+        const upload = d.getElementById('supabase-mini-upload');
+        const days = d.getElementById('exchange-days');
+        const quickUpload = d.getElementById('exchange-upload');
+        const quickDownload = d.getElementById('exchange-download');
+        const connect = d.getElementById('exchange-connect');
+        let revision = 0;
+        let opening = false;
+        const offline = () => { var _a; return ((_a = d.defaultView) === null || _a === void 0 ? void 0 : _a.navigator.onLine) === false; };
+        function renderExchange() {
+            var _a;
+            if (!hint || !quickUpload || !quickDownload || !connect)
+                return;
+            const signed = ((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid) === currentUid && !!currentUid;
+            const project = signed && projects.find(p => p.saProjectId === (projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value));
+            const name = project && (project.nombre || project.saProjectId);
+            const message = offline() ? 'Sin conexión. Tus datos siguen en Mini.'
+                : !signed ? 'Inicia sesión en Conexiones para elegir tu obra.'
+                    : busy ? 'Operación en curso…'
+                        : !project ? 'Elige o vincula una obra en Conexiones.' : '';
+            hint.textContent = [name, message].filter(Boolean).join(' · ');
+            quickUpload.hidden = quickDownload.hidden = !project;
+            quickUpload.disabled = quickDownload.disabled = busy || offline();
+            connect.hidden = !!project && !offline();
+        }
+        function expandDays(expanded) {
+            if (days)
+                days.hidden = !expanded;
+            upload === null || upload === void 0 ? void 0 : upload.setAttribute('aria-expanded', String(expanded));
+        }
+        async function enterExchange(action) {
+            var _a, _b, _c, _d;
+            if (opening || !(dialog === null || dialog === void 0 ? void 0 : dialog.open))
+                return;
+            const expected = revision;
+            const project = projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value;
+            opening = true;
+            dialog.close();
+            try {
+                await ((_b = (_a = options.hooks).openModal) === null || _b === void 0 ? void 0 : _b.call(_a));
+                if (!(panel === null || panel === void 0 ? void 0 : panel.isConnected) || !panel.getClientRects().length)
+                    return;
+                if (!action || expected !== revision || project !== (projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value) ||
+                    currentUid !== ((_c = options.hooks.user()) === null || _c === void 0 ? void 0 : _c.uid) || offline() || busy || action.disabled) {
+                    (_d = (loginBtn && !loginBtn.hidden ? loginBtn : (projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value) ? projectSelect : inviteInput)) === null || _d === void 0 ? void 0 : _d.focus();
+                    panel.scrollIntoView({ block: 'start' });
+                    return;
+                }
+                action.focus();
+                if (action === upload)
+                    expandDays(false);
+                action.click();
+            }
+            catch {
+                setStatus('No se pudo abrir el intercambio. Vuelve a Conexiones.');
+                dialog.showModal();
+                if (hint)
+                    hint.textContent = 'No se pudo abrir Conexiones. Intenta de nuevo.';
+            }
+            finally {
+                opening = false;
+            }
+        }
+        if (cloud && dialog) {
+            cloud.hidden = false;
+            cloud.addEventListener('click', () => {
+                if (opening || dialog.open)
+                    return;
+                renderExchange();
+                dialog.showModal();
+            });
+            quickUpload === null || quickUpload === void 0 ? void 0 : quickUpload.addEventListener('click', () => void enterExchange(upload));
+            quickDownload === null || quickDownload === void 0 ? void 0 : quickDownload.addEventListener('click', () => void enterExchange(rosterBtn));
+            connect === null || connect === void 0 ? void 0 : connect.addEventListener('click', () => void enterExchange());
+            (_a = d.defaultView) === null || _a === void 0 ? void 0 : _a.addEventListener('online', syncDisabled);
+            (_b = d.defaultView) === null || _b === void 0 ? void 0 : _b.addEventListener('offline', syncDisabled);
+        }
+        upload === null || upload === void 0 ? void 0 : upload.addEventListener('click', () => {
+            var _a;
+            if (days && !days.hidden) {
+                expandDays(false);
+                return;
+            }
+            expandDays(true);
+            (_a = dayPicker === null || dayPicker === void 0 ? void 0 : dayPicker.host.querySelector('[aria-pressed="true"]')) === null || _a === void 0 ? void 0 : _a.focus();
+            days === null || days === void 0 ? void 0 : days.scrollIntoView({ block: 'nearest' });
+        });
         function syncDisabled() {
+            renderExchange();
+            if (statusEl && offline() && !busy && !statusEl.textContent) {
+                statusEl.textContent = 'Sin conexión. Puedes revisar los días sin enviarlos.';
+                statusEl.dataset.offline = 'true';
+            }
+            else if ((statusEl === null || statusEl === void 0 ? void 0 : statusEl.dataset.offline) && !offline()) {
+                setStatus('');
+            }
+            if (upload)
+                upload.disabled = busy || !(projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value) || !options.hooks.user();
             const signedIn = Boolean(options.hooks.user());
             const hasProject = Boolean(projectSelect && projectSelect.value);
             if (loginBtn) {
@@ -419,7 +520,7 @@
                 projectSelect.value = prev;
             }
             if (prev !== projectSelect.value)
-                resetBatch();
+                changeProject();
             if (inviteDetails && projects.length === 0 && options.hooks.user()) {
                 inviteDetails.open = true;
             }
@@ -488,8 +589,9 @@
             await runTask(async () => {
                 var _a;
                 setStatus('Consultando tus obras autorizadas...');
+                const initialRevision = revision;
                 const data = await client.me();
-                if (user.uid !== ((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid))
+                if (initialRevision !== revision || user.uid !== ((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid))
                     return;
                 projects = Array.isArray(data === null || data === void 0 ? void 0 : data.projects) ? data.projects : [];
                 renderProjects();
@@ -538,20 +640,30 @@
         }
         async function pullRoster() {
             const projectId = (projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value) || '';
-            if (!projectId)
+            if (!projectId || busy || !currentUid)
                 return;
+            if (offline())
+                return setStatus('Sin conexión. Vuelve a intentar cuando tengas internet.');
+            const expected = revision;
+            const valid = () => { var _a; return expected === revision && currentUid === ((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid) && projectId === (projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value); };
             await runTask(async () => {
                 const applied = options.hooks.applied ? options.hooks.applied(projectId) : null;
                 setStatus('Consultando personal actualizado...');
                 const data = await client.getRoster(projectId, (applied === null || applied === void 0 ? void 0 : applied.rosterVersion) || null);
+                if (!valid())
+                    return;
+                if ((data === null || data === void 0 ? void 0 : data.saProjectId) && data.saProjectId !== projectId)
+                    throw createApiError('PAYLOAD_INVALIDO');
                 if ((data === null || data === void 0 ? void 0 : data.unchanged) === true) {
                     setStatus('El personal de esta obra ya está al día.');
                     return;
                 }
                 const cleanRoster = sanitizeRosterForReview(data, projectId);
-                await options.hooks.review(cleanRoster);
-                setStatus('Personal recibido. Revisa y aplica los cambios.');
-            });
+                await options.hooks.review(cleanRoster, valid);
+                if (valid())
+                    setStatus('Personal recibido. Revisa y aplica los cambios.');
+            }, message => { if (valid())
+                setStatus(message); });
         }
         function resetBatch() {
             sending === null || sending === void 0 ? void 0 : sending.abort();
@@ -565,7 +677,7 @@
         }
         function scope() {
             var _a;
-            return JSON.stringify([(_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid, projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value, dayPicker === null || dayPicker === void 0 ? void 0 : dayPicker.dates()]);
+            return JSON.stringify([revision, (_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid, projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.value, dayPicker === null || dayPicker === void 0 ? void 0 : dayPicker.dates()]);
         }
         async function buildDays(dates) {
             var _a, _b, _c, _d, _e, _f, _g;
@@ -654,8 +766,8 @@
             if (!result || !summary)
                 return;
             const labels = {
-                ready: '', sending: 'Enviando…', received: 'Recibido en Supabase',
-                duplicate: 'Ya recibido en Supabase', failed: 'Pendiente · ' + item.error
+                ready: '', sending: 'Enviando…', received: 'Recibido · pendiente de revisión',
+                duplicate: 'Ya recibido · consulta su revisión en la obra', failed: 'Pendiente · ' + item.error
             };
             result.dataset.state = item.state;
             result.textContent = labels[item.state];
@@ -667,7 +779,13 @@
         async function sendAttendance() {
             if (!dayPicker || !batch.some(pending))
                 return;
+            if (offline()) {
+                if (summary)
+                    summary.textContent = 'Sin conexión. Conservamos la selección para que puedas reintentar.';
+                return;
+            }
             await runTask(async () => {
+                var _a, _b;
                 if (scope() !== batchScope) {
                     resetBatch();
                     throw new Error('Revisa la obra y las fechas antes de enviar.');
@@ -705,6 +823,9 @@
                             controller.signal.removeEventListener('abort', abort);
                         }
                     }, { signal: controller.signal, update: showProgress, storage: localStorage });
+                    if (scope() === batchScope && batch.length && batch.every(day => day.state === 'received' || day.state === 'duplicate')) {
+                        (_b = (_a = options.hooks).notice) === null || _b === void 0 ? void 0 : _b.call(_a, 'Asistencia recibida en Revisiones');
+                    }
                 }
                 finally {
                     sending = undefined;
@@ -795,11 +916,19 @@
         inviteBtn === null || inviteBtn === void 0 ? void 0 : inviteBtn.addEventListener('click', () => { void requestInvite(); });
         scanBtn === null || scanBtn === void 0 ? void 0 : scanBtn.addEventListener('click', () => { void startQrScanner(); });
         scanStopBtn === null || scanStopBtn === void 0 ? void 0 : scanStopBtn.addEventListener('click', () => { stopQrScanner(); });
-        projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.addEventListener('change', resetBatch);
+        function changeProject() {
+            revision++;
+            expandDays(false);
+            resetBatch();
+            setStatus('');
+            syncDisabled();
+        }
+        projectSelect === null || projectSelect === void 0 ? void 0 : projectSelect.addEventListener('change', changeProject);
         if (typeof options.hooks.subscribe === 'function') {
             options.hooks.subscribe(user => {
                 const nextUid = (user === null || user === void 0 ? void 0 : user.uid) || null;
                 if (nextUid !== currentUid) {
+                    revision++;
                     currentUid = nextUid;
                     projects = [];
                     resetBatch();
@@ -820,7 +949,7 @@
             });
         }
         panel.hidden = false;
-        currentUid = ((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid) || null;
+        currentUid = ((_c = options.hooks.user()) === null || _c === void 0 ? void 0 : _c.uid) || null;
         renderProjects();
         if (urlInvite && typeof options.hooks.openModal === 'function') {
             setTimeout(() => { var _a, _b; (_b = (_a = options.hooks).openModal) === null || _b === void 0 ? void 0 : _b.call(_a); }, 150);

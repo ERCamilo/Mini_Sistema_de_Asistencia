@@ -42,3 +42,5 @@
 
 .release-modal [hidden]{display:none!important;}
 #update-modal .release-list{max-height:24dvh;overflow-y:auto;}
+/* While the full-screen confirmation is visible, keep underlying controls hidden and out of the tab order. */
+body:has(> #update-success:not([hidden])) > :not(#update-success) { visibility: hidden; }

@@ -685,3 +685,23 @@ html.mini-welcome-open, html.mini-welcome-open body { overflow: hidden; }
   .employee-send-overlay { padding: 0; }
   .employee-send-dialog { height: 100dvh; max-height: 100dvh; max-width: none; border: 0; border-radius: 0; padding: max(18px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
 }
+
+.mini-roster-conflict-card { min-width:0; overflow-wrap:anywhere; }
+.mini-roster-conflict-card[data-decided] { border-color:var(--accent-color); }
+.roster-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px; padding:10px; border-radius:12px; background:var(--card-bg); font-size:13px; }
+.roster-compare small { color:var(--text-muted); font-size:12px; }
+.roster-compare .roster-field { grid-column:1/-1; padding-top:5px; border-top:1px solid var(--border-color); }
+.mini-roster-footer [data-next-conflict], [data-review-stale] button { min-height:44px; color:var(--text-color); background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; padding:6px 10px; cursor:pointer; }
+.mini-roster-footer [data-next-conflict][hidden] { display:none; }
+.mini-roster-footer [data-review-stale] { display:grid; grid-template-columns:1fr; }
+.mini-roster-review button:focus-visible { outline:2px solid var(--accent-color); outline-offset:2px; }
+@media (prefers-reduced-motion:no-preference) {
+  .mini-roster-conflict-card, .mini-roster-choice { transition:border-color .18s,background .18s; }
+  .mini-roster-choice.is-selected > span { animation:roster-confirm .26s ease-out; }
+  @keyframes roster-confirm { from { transform:scale(.6); opacity:0; } 65% { transform:scale(1.15); } }
+}
+
+.roster-radio { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; border:1px solid var(--border-color); }
+.roster-radio svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; opacity:0; }
+.is-selected .roster-radio { border-color:var(--accent-color); color:var(--accent-color); }
+.is-selected .roster-radio svg { opacity:1; }

@@ -413,3 +413,17 @@ test('malformed `positions` reject the roster fail-closed', () => {
     assert.throws(() => SaRosterImport.normalizeSaRoster(saEnvelope([{ saEmployeeId: 'e1', number: '1', name: 'A', positions }])), /positions/);
   }
 });
+
+test('una coincidencia de ficha no permite reemplazar otra identidad de SA', () => {
+  const users = [{ id:'local', name:'Ana', number:'12', saProjectId:'otra', saEmployeeId:'A' }];
+  const roster = SaRosterImport.normalizeSaRoster(saEnvelope([{saEmployeeId:'B', name:'Bea', number:'12'}]));
+  const confirmedLinks = [{ saProjectId:'proj-1', saEmployeeId:'B', localId:'local' }];
+  assert.throws(() => SaRosterImport.applySaRosterToUsers(users, roster, {confirmedLinks}), /ya tiene un vínculo/);
+  assert.equal(users[0].saProjectId, 'otra');
+});
+
+test('la revisión por obra rechaza fichas de otra obra sin romper archivos multiobra', () => {
+  const other = {saProjectId:'otra',saEmployeeId:'uno',number:'1',name:'Ana'};
+  assert.equal(SaRosterImport.normalizeSaRoster(saEnvelope([other])).employees.length, 1);
+  assert.throws(() => SaRosterImport.normalizeReviewRoster(saEnvelope([other])), /otra obra/);
+});
