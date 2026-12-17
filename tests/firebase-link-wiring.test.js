@@ -16,3 +16,15 @@ test('account presentation preserves original Auth controls and never enables di
  assert.ok(!source.includes('login.hidden=false'));
  assert.ok(!source.includes('initializeApp'));
 });
+
+test('both Firebase Compat files match the pinned official npm release 13.5.1',()=>{
+ const {createHash}=require('node:crypto');
+ const expected={
+  'firebase-app-compat.js':'b25844a79541101c28cdff8c66d5e1c8ea238c2c479f3558508320d44cd272d5',
+  'firebase-auth-compat.js':'0edbe63117ec2ee666146cad7080cf80d311785ca14ac83538cb23d2ced1ce99'
+ };
+ for(const [file,digest] of Object.entries(expected)){
+  assert.equal(createHash('sha256').update(fs.readFileSync('vendor/'+file)).digest('hex'),digest,file);
+ }
+ assert.match(fs.readFileSync('THIRD_PARTY_NOTICES.md','utf8'),/firebase@13\.5\.1/);
+});

@@ -1,6 +1,15 @@
 {
-  "version": "2.24.0",
+  "version": "2.24.1",
   "changelog": [
+    {
+      "version": "2.24.1",
+      "date": "2026-12-17",
+      "title": "Inicio de sesión con Google actualizado",
+      "items": [
+        "Actualizamos el componente de acceso con Google para incorporar las correcciones recientes de Firebase.",
+        "Si falla temporalmente la preparación de la sesión local, puedes volver a intentar el acceso sin perder tus registros."
+      ]
+    },
     {
       "version": "2.24.0",
       "date": "2026-12-17",
