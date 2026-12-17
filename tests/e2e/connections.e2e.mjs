@@ -1158,6 +1158,12 @@ test('Nube en Mini a 320 px abre Conexiones y comparte la obra sin enviar', asyn
       for (const notify of auth.listeners) notify(auth.currentUser);
     });
     await page.waitForFunction(() => document.querySelector('#supabase-mini-project').value === 'P1');
+    assert.match(await page.innerText('#mini-guidance'), /Torre Norte/);
+    await page.waitForSelector('#mini-send-task');
+    await page.waitForSelector('#mini-roster-task');
+    const rows = await page.locator('#mini-roster-task,#mini-send-task').evaluateAll(nodes => nodes.map(n=>n.getBoundingClientRect().top));
+    assert.equal(rows[0],rows[1]);
+    assert.ok((await page.locator('#mini-guidance').boundingBox()).height < 110);
     await page.click('#mini-cloud');
     assert.match(await page.innerText('#mini-exchange'), /Torre Norte/);
     await page.click('#exchange-upload');
@@ -1217,6 +1223,33 @@ test('Fichas en conflicto permiten comparar, omitir y volver a revisar antes de 
     const people = await page.evaluate(()=>employeeRepository.getAll());
     assert.equal(people.find(p=>p.id==='local1').saEmployeeId,'uno');
     assert.equal(people.find(p=>p.id==='local2').saProjectId,'otra');
+    assert.deepEqual(errors,[]);
+  } finally { await context.close(); }
+});
+
+test('Cabecera V7 sin Firebase conserva nube, avisos, cuenta y acceso a Conexiones', async () => {
+  const {page,context,errors} = await openApplication(320,'light');
+  try {
+    for (const width of [320,390,1280]) {
+      await page.setViewportSize({width,height:800});
+      for (const id of ['btn-theme-quick','mini-cloud','mini-alerts','mini-profile','btn-attendance-link']) {
+        const control = page.locator('#'+id);
+        assert.ok(await control.isVisible(),id);
+        const box = await control.boundingBox();
+        assert.ok(box.width>=44 && box.height>=44,id);
+        await assertViewportFit(page,'#'+id);
+      }
+      assert.match(await page.innerText('#mini-guidance'),/Sin obra vinculada/);
+    }
+    await page.click('#mini-alerts');
+    await page.waitForSelector('#mini-header-panel[open]');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'mini-alerts');
+    await page.click('#mini-profile');
+    assert.match(await page.innerText('#mini-header-panel'),/Cuenta/);
+    await page.keyboard.press('Escape');
+    await page.click('#mini-cloud');
+    await page.waitForSelector('[data-connection-screen=home]');
     assert.deepEqual(errors,[]);
   } finally { await context.close(); }
 });

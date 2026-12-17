@@ -399,7 +399,7 @@ test('the food toggle in Empleados changes only the food pause and keeps focus',
   }
 });
 
-test('screen titles stay centered with and without the connections button', async () => {
+test('screen titles stay centered outside the compact attendance header', async () => {
   const { context, page } = await device();
   try {
     const title = page.locator('#section-title');
@@ -411,7 +411,14 @@ test('screen titles stay centered with and without the connections button', asyn
         assert.equal(await title.textContent(), label);
         const { x, width: titleWidth } = await title.boundingBox();
         const { x: headerX, width: headerWidth } = await header.boundingBox();
-        assert.ok(Math.abs(x + titleWidth / 2 - (headerX + headerWidth / 2)) < 1, `${label} at ${width}px`);
+        if (view === 'attendance') {
+          const theme = await page.locator('#btn-theme-quick').boundingBox();
+          const actions = await page.locator('#mini-actions').boundingBox();
+          assert.ok(x >= theme.x + theme.width && x + titleWidth <= actions.x);
+          assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el).textAlign === 'left'));
+        } else {
+          assert.ok(Math.abs(x + titleWidth / 2 - (headerX + headerWidth / 2)) < 1, `${label} at ${width}px`);
+        }
         assert.equal(await page.locator('#btn-attendance-link').isVisible(), view === 'attendance');
       }
     }

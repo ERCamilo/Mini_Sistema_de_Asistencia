@@ -7,8 +7,9 @@
         root.MiniAppVersion = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     // BEGIN VERSION POLICY
-    const APP_VERSION = '2.22.0';
+    const APP_VERSION = '2.23.0';
     const CHANGELOG = [
+        { version: '2.23.0', date: '2026-12-16', title: 'Nueva cabecera de Asistencia', items: ['Consulta la obra, los avisos y tu cuenta desde la cabecera. La nube y el acceso a Conexiones también están disponibles en modo local.'] },
         { version: '2.22.0', date: '2026-12-16', title: 'Revisión de fichas coincidentes', items: ['Compara el personal de Mini y de la obra antes de vincular una ficha. Puedes omitirla o cambiar tu decisión antes de aplicar.', 'Mini protege las fichas ya vinculadas y pide revisar de nuevo si el personal cambió.'] },
         { version: '2.21.0', date: '2026-12-16', title: 'Intercambio desde la nube', items: ['Toca la nube para consultar tu obra, subir asistencia o descargar personal.', 'En Conexiones puedes elegir los días y revisarlos antes de enviar. Mini avisa cuando Revisiones confirma la recepción de todos los días.'] },
         { version: '2.20.0', date: '2026-12-15', title: 'Envío de asistencias por período', items: ['En Conexiones puedes elegir hasta 31 días y revisar las personas y horas de cada fecha antes de enviar a Revisiones.', 'Consulta qué días se recibieron y reintenta los pendientes. Los días sin presentes se omiten.'] },
