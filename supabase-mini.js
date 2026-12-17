@@ -659,7 +659,7 @@
                     return;
                 }
                 const cleanRoster = sanitizeRosterForReview(data, projectId);
-                await options.hooks.review(cleanRoster);
+                await options.hooks.review(cleanRoster, valid);
                 if (valid())
                     setStatus('Personal recibido. Revisa y aplica los cambios.');
             }, message => { if (valid())

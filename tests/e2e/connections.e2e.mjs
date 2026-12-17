@@ -1167,3 +1167,56 @@ test('Nube en Mini a 320 px abre Conexiones y comparte la obra sin enviar', asyn
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test('Fichas en conflicto permiten comparar, omitir y volver a revisar antes de aplicar', async () => {
+  const {page,context,errors} = await openCustomDomainApplication(320);
+  try {
+    await page.waitForFunction(() => localDbReady);
+    await page.evaluate(async () => {
+      localStorage.setItem('users',JSON.stringify([
+        {id:'local1',name:'Ana',number:'12',position:'Ayudante'},
+        {id:'local2',name:'Luis',number:'13',saProjectId:'otra',saEmployeeId:'otro'}
+      ]));
+      await openP2PTransferModal();
+      await reviewFirebaseRoster({schema:'sa-roster/v1',version:1,saProjectId:'obra',rosterVersion:'v1',
+        generatedAt:'2026-12-16T12:00:00.000Z', employees:[
+          {saEmployeeId:'uno',name:'Ana Rosa',number:'12',position:'Oficial'},
+          {saEmployeeId:'dos',name:'Luis',number:'13'}
+        ]});
+    });
+    await page.click('[data-review-roster]');
+    const apply = page.locator('[data-apply-roster]');
+    assert.ok(await apply.isDisabled());
+    const cards = page.locator('.mini-roster-conflict-card');
+    await cards.first().waitFor();
+    assert.equal(await cards.count(),2);
+    assert.match(await cards.first().innerText(),/Ayudante/);
+    assert.match(await cards.first().innerText(),/Oficial/);
+    assert.equal(await cards.last().locator('[data-local-id]').count(),0);
+    await cards.first().locator('[data-local-id]').click();
+    await page.click('[data-next-conflict]');
+    await cards.last().locator('[data-omit]').click();
+    assert.ok(await apply.isEnabled());
+    await cards.first().locator('[data-omit]').click();
+    assert.equal(await cards.first().locator('[data-local-id]').getAttribute('aria-pressed'),'false');
+    await cards.first().locator('[data-local-id]').click();
+    await page.evaluate(()=>{
+      const people = employeeRepository.getAll();
+      people[0].name = 'Cambio local';
+      localStorage.setItem('users',JSON.stringify(people));
+    });
+    await apply.click();
+    await page.locator('[data-review-stale]').waitFor();
+    assert.ok(await apply.isDisabled());
+    await page.locator('[data-review-stale] button').click();
+    assert.match(await cards.first().innerText(),/Cambio local/);
+    await cards.first().locator('[data-local-id]').click();
+    await cards.last().locator('[data-omit]').click();
+    await apply.click();
+    await page.waitForSelector('[data-finish-roster]');
+    const people = await page.evaluate(()=>employeeRepository.getAll());
+    assert.equal(people.find(p=>p.id==='local1').saEmployeeId,'uno');
+    assert.equal(people.find(p=>p.id==='local2').saProjectId,'otra');
+    assert.deepEqual(errors,[]);
+  } finally { await context.close(); }
+});

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.21.0-20261217-002218-765';
+const CACHE_VERSION = 'asistencia-v2.22.0-20261217-011629-367';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 
@@ -76,6 +76,7 @@ const PRECACHE_ASSETS = [
   './employee-positions.js',
   './sheet-import.js',
   './sa-roster-import.js',
+  './roster-decisions.js',
   './p2p-core.js',
   './private-turn.js',
   './private-turn-bootstrap.js',

@@ -3848,7 +3848,7 @@
           subscribe:fn=>cloudAuth.onAuthStateChanged(fn),
           openModal:()=>window.openP2PTransferModal('internet'),
           notice:message=>window.MiniNotice?.show({state:'success',title:message,duration:3600}),
-          review:async roster=>{await window.reviewFirebaseRoster(roster);},
+          review:async (roster,valid)=>{await window.reviewFirebaseRoster(roster,valid);},
           applied:projectId=>window.MiniP2PRosterVersions?.getGuard().getLastApplied(projectId)||null,
           deviceId:()=>MiniCloudField.getDeviceIdentity(localStorage).deviceId,
           build:async(projectId,rosterVersion,workDate,deviceId)=>{
@@ -3919,6 +3919,7 @@
     <script src="./employee-positions.js"></script>
     <script src="./sheet-import.js"></script>
     <script src="./sa-roster-import.js"></script>
+    <script src="./roster-decisions.js"></script>
     <script src="./p2p-core.js"></script>
     <script>window.MiniProductionTurn={enabled:false};</script>
     <script src="./private-turn.js"></script>
@@ -8575,6 +8576,7 @@
 
         window.getLocalRosterEmployeeCount = () => employeeRepository.getAll().length;
 
+        window.miniReviewEmployees = () => employeeRepository.getAll();
         window.applyReviewedSaRoster = ({ text, confirmedLinks = [], source = 'sa-p2p' } = {}) => {
             const saApi = window.SaRosterImport || null;
             if (!saApi) throw new Error('Módulo SA no disponible.');

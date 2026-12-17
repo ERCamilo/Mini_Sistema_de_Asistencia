@@ -53,7 +53,7 @@ declare const MiniCloudField: {
     interface MountHooks {
         user: () => AuthUser | null;
         subscribe?: (cb: (user: AuthUser | null) => void) => (() => void) | void;
-        review: (roster: any) => Promise<void>;
+        review: (roster: any, valid?: () => boolean) => Promise<void>;
         applied?: (projectId: string) => { rosterVersion?: string; generatedAt?: string } | null;
         build: (projectId: string, rosterVersion: string, workDate: string, deviceId: string) => Promise<Submission | null>;
         deviceId?: () => string;
@@ -670,7 +670,7 @@ declare const MiniCloudField: {
                     return;
                 }
                 const cleanRoster = sanitizeRosterForReview(data, projectId);
-                await options.hooks.review(cleanRoster);
+                await options.hooks.review(cleanRoster, valid);
                 if (valid()) setStatus('Personal recibido. Revisa y aplica los cambios.');
             }, message => { if (valid()) setStatus(message); });
         }

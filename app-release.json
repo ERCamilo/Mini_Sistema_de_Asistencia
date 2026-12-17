@@ -1,6 +1,15 @@
 {
-  "version": "2.21.0",
+  "version": "2.22.0",
   "changelog": [
+    {
+      "version": "2.22.0",
+      "date": "2026-12-16",
+      "title": "Revisión de fichas coincidentes",
+      "items": [
+        "Compara el personal de Mini y de la obra antes de vincular una ficha. Puedes omitirla o cambiar tu decisión antes de aplicar.",
+        "Mini protege las fichas ya vinculadas y pide revisar de nuevo si el personal cambió."
+      ]
+    },
     {
       "version": "2.21.0",
       "date": "2026-12-16",
