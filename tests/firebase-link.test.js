@@ -33,3 +33,22 @@ test('invitation QR accepts only its versioned opaque token and never a direct d
  assert.equal(parseInvitationQr('sa-mini-invite/v1:'+token),token);
  for(const raw of [token,'sa-mini-invite/v1:'+token+'x','https://example.test/'+token,'sa-mini-pair/v1:'+token])assert.equal(parseInvitationQr(raw),null);
 });
+
+test('a temporary persistence error blocks the popup and allows a fresh local-persistence attempt', async () => {
+ const {createBrowserAuth}=require('../firebase-link.js');
+ let attempts=0,popups=0;
+ const auth={currentUser:null,onAuthStateChanged:()=>()=>{},setPersistence:async mode=>{
+  assert.equal(mode,'local');
+  if(++attempts===1)throw new Error('storage temporarily unavailable');
+ },signInWithPopup:async()=>{popups++;},signOut:async()=>{},useEmulator:()=>{}};
+ const sdk={initializeApp:()=>({auth:()=>auth}),auth:{GoogleAuthProvider:class{setCustomParameters(){}}}};
+ const adapter=createBrowserAuth(sdk,{firebase:{},endpoint:'https://gateway.example.test'});
+ await assert.rejects(adapter.login(),/storage temporarily unavailable/);
+ assert.equal(popups,0);
+ await adapter.login();
+ assert.equal(attempts,2);
+ assert.equal(popups,1);
+ await adapter.login();
+ assert.equal(attempts,2);
+ assert.equal(popups,2);
+});

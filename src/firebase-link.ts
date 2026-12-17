@@ -271,9 +271,26 @@ interface FirebaseLinkSdk {
         const auth = sdk.initializeApp(config.firebase, 'mini-field').auth();
         if (config.emulator)
             auth.useEmulator(config.emulator);
-        const ready = auth.setPersistence('local').then(() => null, error => error);
-        return { getUser: () => auth.currentUser, subscribe: fn => auth.onAuthStateChanged(fn), login: async () => { const issue = await ready; if (issue)
-                throw issue; const provider = new sdk.auth.GoogleAuthProvider(); provider.setCustomParameters({ prompt: 'select_account' }); return auth.signInWithPopup(provider); }, logout: () => auth.signOut() };
+        type PersistenceResult = { ok: true } | { ok: false; error: unknown };
+        const preparePersistence = (): Promise<PersistenceResult> =>
+            auth.setPersistence('local').then(() => ({ ok: true }), error => ({ ok: false, error }));
+        let ready: Promise<PersistenceResult> | null = preparePersistence();
+        return {
+            getUser: () => auth.currentUser,
+            subscribe: fn => auth.onAuthStateChanged(fn),
+            login: async () => {
+                const attempt = ready ?? (ready = preparePersistence());
+                const result = await attempt;
+                if (!result.ok) {
+                    if (ready === attempt) ready = null;
+                    throw result.error;
+                }
+                const provider = new sdk.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                return auth.signInWithPopup(provider);
+            },
+            logout: () => auth.signOut()
+        };
     }
     function mount(options: {
         document: Document;
