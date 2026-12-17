@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.23.0-20261217-060637-326';
+const CACHE_VERSION = 'asistencia-v2.24.0-20261217-063819-557';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 

@@ -1253,3 +1253,63 @@ test('Cabecera V7 sin Firebase conserva nube, avisos, cuenta y acceso a Conexion
     assert.deepEqual(errors,[]);
   } finally { await context.close(); }
 });
+
+test('Cabecera consolidada muestra foto Google y permite cambiar de obra sin enviar', async () => {
+  const {page,context,errors} = await openCustomDomainApplication(320);
+  const requests = [];
+  try {
+    await page.route('https://lh3.googleusercontent.com/a/**',route=>route.request().url().includes('/ok')?route.fulfill({status:200,contentType:'image/png',body:photoPng}):route.abort());
+    await page.route('**/functions/v1/mini-api',route=>{
+      requests.push(route.request().postDataJSON().action);
+      return route.fulfill({json:{ok:true,data:{projects:[{saProjectId:'P1',nombre:'Torre Norte'},{saProjectId:'P2',nombre:'Torre Sur'}]}}});
+    });
+    await page.evaluate(()=>{
+      const auth = firebase.app('mini-field').auth();
+      auth.currentUser = {uid:'field-user',email:'ana@example.test',displayName:'Ana',photoURL:'https://lh3.googleusercontent.com/a/ok',getIdToken:async ()=>'fixture'};
+      for(const notify of auth.listeners)notify(auth.currentUser);
+    });
+    await page.waitForSelector('#mini-avatar img:not([hidden])');
+    const picker = page.locator('#mini-header-project');
+    await picker.waitFor();
+    await picker.selectOption('P2');
+    assert.equal(await page.inputValue('#supabase-mini-project'),'P2');
+    await page.click('#mini-cloud');
+    assert.match(await page.innerText('#mini-exchange'),/Torre Sur/);
+    await page.keyboard.press('Escape');
+    await page.evaluate(()=>{
+      const s=document.getElementById('firebase-link-status');
+      s.dataset.accountPhoto='https://lh3.googleusercontent.com/a/fail';
+      s.dataset.accountName='Bea';
+    });
+    await page.waitForFunction(()=>document.querySelector('#mini-avatar').innerText==='B');
+    assert.equal(await page.locator('#mini-avatar img:not([hidden])').count(),0);
+    // A non-Google URL must never be mounted as the account photo.
+    await page.evaluate(()=>{document.getElementById('firebase-link-status').dataset.accountPhoto='https://example.test/photo';});
+    await page.waitForFunction(()=>!document.querySelector('#mini-avatar img'));
+    await page.evaluate(()=>{
+      let holder=document.getElementById('cloud-field-updates');
+      if(!holder){holder=document.createElement('div');holder.id='cloud-field-updates';holder.hidden=true;document.body.append(holder);}
+      holder.dataset.events=JSON.stringify([{id:'attendance',revision:'1',kind:'attendance',title:'Asistencia compartida',description:'Torre Sur',count:1,scope:{projectId:'P2',orgId:'org',groupId:'g'}}]);
+      document.addEventListener('connection-open-notice', e=>window.__headerNotice=e.detail.event.scope.projectId,{once:true});
+      document.dispatchEvent(new CustomEvent('connection-updates'));
+    });
+    await page.waitForFunction(()=>document.querySelector('#mini-alert-count').textContent==='1');
+    await page.click('#mini-alerts');
+    assert.match(await page.innerText('#mini-panel-notices'),/Asistencia compartida/);
+    await page.locator('#mini-panel-notices button').click();
+    assert.equal(await page.evaluate(()=>window.__headerNotice),'P2');
+    await page.evaluate(()=>{
+      const s=document.getElementById('firebase-link-status');
+      s.dataset.accountPhoto='';
+      s.dataset.accountEmail='';
+      s.dataset.accountName='';
+      switchView('comida');
+    });
+    await page.waitForSelector('#mini-avatar svg',{state:'attached'});
+    assert.equal(await page.locator('#mini-alert-count').isVisible(),false);
+    assert.equal(await page.locator('#mini-avatar img').count(),0);
+    assert.ok(await page.locator('#mini-cloud').isVisible());
+    assert.deepEqual(requests,['me']);
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();}
+});

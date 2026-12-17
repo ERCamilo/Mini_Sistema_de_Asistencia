@@ -770,8 +770,8 @@ declare const MiniCloudField: {
             const result = d.getElementById('supabase-result-' + item.payload.workDate);
             if (!result || !summary) return;
             const labels = {
-                ready: '', sending: 'Enviando…', received: 'Recibido en Supabase',
-                duplicate: 'Ya recibido en Supabase', failed: 'Pendiente · ' + item.error
+                ready: '', sending: 'Enviando…', received: 'Recibido · pendiente de revisión',
+                duplicate: 'Ya recibido · consulta su revisión en la obra', failed: 'Pendiente · ' + item.error
             };
             result.dataset.state = item.state;
             result.textContent = labels[item.state];

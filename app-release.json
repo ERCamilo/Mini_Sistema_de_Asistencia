@@ -1,6 +1,15 @@
 {
-  "version": "2.23.0",
+  "version": "2.24.0",
   "changelog": [
+    {
+      "version": "2.24.0",
+      "date": "2026-12-17",
+      "title": "Tu cuenta y tus obras en la cabecera",
+      "items": [
+        "La cabecera muestra tu foto de Google, permite elegir entre obras autorizadas y reúne avisos de personal y asistencia disponibles.",
+        "La nube permite abrir Conexiones desde las demás pantallas."
+      ]
+    },
     {
       "version": "2.23.0",
       "date": "2026-12-16",

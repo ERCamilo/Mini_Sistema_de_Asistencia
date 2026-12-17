@@ -56,7 +56,7 @@
 #mini-avatar svg { width:18px; height:18px; }
 #mini-alert-count:not([hidden]) { display:grid; place-items:center; position:absolute; top:1px; right:0; border:2px solid var(--card-bg); color:white; background:#c33139; min-width:20px; height:20px; padding:0 3px; border-radius:16px; font-size:10px; font-weight:750; }
 #mini-guidance { display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:3px 10px; border-bottom:1px solid var(--border-color); background:var(--card-bg); }
-#mini-guidance:has(#btn-attendance-link.hidden),.top-nav:has(+ #mini-guidance .hidden) #mini-actions,#mini-guidance .header-p2p-ring { display:none!important; }
+#mini-guidance:has(#btn-attendance-link.hidden),#mini-guidance .header-p2p-ring { display:none!important; }
 .top-nav:has(+ #mini-guidance #btn-attendance-link.hidden) { grid-template-columns:44px minmax(0,1fr) 44px; }
 .top-nav:has(+ #mini-guidance #btn-attendance-link.hidden) #section-title { text-align:center; white-space:normal; }
 .mini-work,.mini-tasks { display:flex; gap:5px; align-items:center; }
@@ -114,3 +114,14 @@
   #mini-guidance #btn-attendance-link[data-compact]:not([hidden]) { grid-column:2; grid-row:1; justify-self:end; background:transparent!important; }
   #mini-guidance .mini-tasks:has([data-compact]) button:not([hidden]):not([data-compact]) { grid-row:2; min-width:0; }
 }
+
+#mini-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+#mini-avatar img[hidden], #mini-header-project[hidden], #mini-panel-notices[hidden], #mini-work-name[hidden] { display:none!important; }
+#mini-header-project { font:inherit; font-size:12px; min-width:0; max-width:100%; min-height:44px; color:var(--text-color); background:var(--card-bg); border:1px solid var(--border-color); border-radius:10px; padding:0 6px; }
+#mini-panel-notices { list-style:none; margin:0 0 12px; padding:0; display:grid; gap:6px; }
+#mini-panel-notices li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px; border-radius:10px; background:var(--input-bg); }
+#mini-panel-notices li div { min-width:0; overflow-wrap:anywhere; }
+#mini-panel-notices small { display:block; color:var(--text-muted); }
+#mini-panel-notices button { min-height:44px; flex:none; }
+.top-nav:has(+ #mini-guidance #btn-attendance-link.hidden) #mini-alerts,
+.top-nav:has(+ #mini-guidance #btn-attendance-link.hidden) #mini-profile { display:none; }
