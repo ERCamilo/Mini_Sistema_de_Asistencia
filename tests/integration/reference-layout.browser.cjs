@@ -30,7 +30,7 @@ else{await page.goto(origin+'/manifest.json');await page.evaluate(()=>localStora
 await page.goto(origin,{waitUntil:'networkidle'});
 if(type==='sa'){await page.waitForFunction(()=>window.App?.state?.employees?.length===3);assert.equal(await page.locator('[data-header-action="open-field-panel"]').count(),0);await page.locator('#header-p2p-indicator').click();await page.waitForFunction(()=>firebase.apps.some(a=>a.name==='sa-field-only'));}
 else{await page.waitForFunction(()=>window.employeeRepository);if(await page.locator('#mini-welcome-name').isVisible()){await page.locator('#mini-welcome-name').fill(name);await page.locator('.mini-welcome-submit').click();}await page.evaluate(()=>{document.querySelectorAll('.modal.active').forEach(n=>closeModal(n.id));window.GuidedTour?.stop();switchView('attendance');});await page.locator('#btn-attendance-link').click();}
-assert.equal(await page.locator('.mini-p2p-shell,.sa-p2p-shell').filter({visible:true}).count(),1);await page.evaluate(async({type,token})=>{await firebase.app(type==='sa'?'sa-field-only':'mini-field').auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token));},{type,token:jwt(name)});return {page,context};}
+assert.equal(await page.locator('.mini-p2p-shell,.sa-p2p-shell').filter({visible:true}).count(),1);await page.evaluate(async({type,token})=>{await (type==='sa'?firebase.app('sa-field-only').auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token)):MiniFirebaseSdk.signInWithCredential(MiniFirebaseSdk.getFieldAuth(),MiniFirebaseSdk.GoogleAuthProvider.credential(token)));},{type,token:jwt(name)});return {page,context};}
 
 async function idle(page){
  await page.evaluate(()=>window.miniCloudFieldView?.whenIdle());

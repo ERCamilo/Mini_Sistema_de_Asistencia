@@ -29,7 +29,7 @@ else{await page.goto(origin+'/manifest.json');await page.evaluate(()=>localStora
 await page.goto(origin,{waitUntil:'networkidle'});
 if(type==='sa'){await page.waitForFunction(()=>window.App?.state?.employees?.length===3);assert.equal(await page.locator('[data-header-action="open-field-panel"]').count(),0);await page.locator('#header-p2p-indicator').click();await page.waitForFunction(()=>firebase.apps.some(a=>a.name==='sa-field-only'));}
 else{await page.waitForFunction(()=>window.employeeRepository);if(await page.locator('#mini-welcome-name').isVisible()){await page.locator('#mini-welcome-name').fill(name);await page.locator('.mini-welcome-submit').click();}await page.evaluate(()=>{document.querySelectorAll('.modal.active').forEach(n=>closeModal(n.id));window.GuidedTour?.stop();switchView('attendance');});await page.locator('#btn-attendance-link').click();}
-assert.equal(await page.locator('.mini-p2p-shell,.sa-p2p-shell').filter({visible:true}).count(),1);await page.evaluate(async({type,token})=>{await firebase.app(type==='sa'?'sa-field-only':'mini-field').auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token));},{type,token:jwt(name)});return {page,context};}
+assert.equal(await page.locator('.mini-p2p-shell,.sa-p2p-shell').filter({visible:true}).count(),1);await page.evaluate(async({type,token})=>{await (type==='sa'?firebase.app('sa-field-only').auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token)):MiniFirebaseSdk.signInWithCredential(MiniFirebaseSdk.getFieldAuth(),MiniFirebaseSdk.GoogleAuthProvider.credential(token)));},{type,token:jwt(name)});return {page,context};}
 
 async function idle(page){
  await page.evaluate(()=>window.miniCloudFieldView?.whenIdle());
@@ -134,7 +134,7 @@ await c.page.screenshot({path:path.join(logs,'actions-first-mini.png')});
 console.log('PASS defer survives reload, no repeated popup, pending stays in actions-first overview');
 await home(sa.page);await sa.page.getByRole('button',{name:'Actualizar conexiones',exact:true}).click();await sa.page.waitForFunction(()=>!document.getElementById('sa-field-publish').disabled);
 const devices=await Promise.all(minis.map(async mini=>await mini.page.evaluate(async()=>{
- const uid=firebase.app('mini-field').auth().currentUser.uid,bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid));
+ const uid=MiniFirebaseSdk.getFieldAuth().currentUser.uid,bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid));
  return 'cloud-'+[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,20)+'-'+localStorage.getItem('mini-cloud-device-v1');
 })));
 for(const device of devices){const card=sa.page.locator('[data-device-id="'+device+'"]');await home(sa.page);await openDeviceActions(sa.page,await card.getAttribute('data-device-id'));await card.locator('[data-sharing-action]').click();await card.locator('[data-sharing-confirm]').click();await sa.page.waitForFunction(()=>!document.getElementById('sa-field-publish').disabled);}
@@ -154,7 +154,7 @@ await sa.page.locator('[data-mini-action="toggle-select-all"]').waitFor();
 assert.equal(await sa.page.evaluate(async()=>{const {default:db}=await import('/js/modules/services/IndexedDBService.js');return(await db.getAll('attendanceSubmissionInbox')).length;}),3);
 assert.equal(await sa.page.evaluate(async()=>{const {default:db}=await import('/js/modules/services/IndexedDBService.js');return(await db.getAll('attendance')).length;}),0);
 console.log('PASS SA notification opens received inbox, staged durable, never auto applies');
-await c.page.evaluate(()=>firebase.app('mini-field').auth().signOut());await c.page.waitForFunction(()=>miniCloudFieldView.getUpdates().length===0);
+await c.page.evaluate(()=>MiniFirebaseSdk.signOut(MiniFirebaseSdk.getFieldAuth()));await c.page.waitForFunction(()=>miniCloudFieldView.getUpdates().length===0);
 await c.page.waitForTimeout(500);assert.equal(await c.page.locator('.mini-notice').filter({hasText:'Personal actualizado disponible'}).count(),0);
 console.log('PASS logout removes account notices and pending dashboard');
 for(const p of pages){assert.deepEqual(p.errors,[],p.name);assert.equal(await p.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,p.name);}

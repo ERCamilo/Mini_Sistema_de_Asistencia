@@ -2989,7 +2989,7 @@
             <div class="modal-handle"></div>
             <div class="modal-header">
                 <div class="modal-title" id="draft-import-title">Agregar varios empleados</div>
-                <div class="modal-subtitle" id="draft-import-msg"></div>
+                <div class="modal-subtitle" id="draft-import-msg" role="status" aria-live="polite"></div>
             </div>
             <div id="draft-import-summary" style="display:none;background:var(--input-bg);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.5;"></div>
             <div id="draft-import-rows" style="max-height:46vh;overflow-y:auto;margin-bottom:12px;"></div>
@@ -3850,10 +3850,10 @@
             </div>
         </div>
     </div>
-    <script src="./vendor/firebase-app-compat.js"></script>
-    <script src="./vendor/firebase-auth-compat.js"></script>
+    <script src="./vendor/firebase-modular.js"></script>
     <script src="./firebase-field-config.js"></script>
     <script src="./firebase-link.js"></script>
+    <script src="./ocr-client.js"></script>
     <script src="./connection-presentation.js"></script>
     <script src="./attendance-days.js"></script>
     <script src="./organization-share.js"></script>
@@ -3861,12 +3861,12 @@
     <script src="./cloud-field.js"></script>
     <script src="./supabase-mini.js"></script>
     <script src="./mini-header.js"></script>
-    <script>window.miniFirebaseLinkView=MiniFirebaseLink.mount({document, sdk:window.firebase, config:window.MiniFirebaseFieldConfig, origin:location.origin,onLinked:()=>{void window.miniCloudFieldView?.refresh();void window.miniSupabaseSyncView?.refresh();}});</script>
+    <script>window.miniFirebaseLinkView=MiniFirebaseLink.mount({document, sdk:window.MiniFirebaseSdk, config:window.MiniFirebaseFieldConfig, origin:location.origin,onLinked:()=>{void window.miniCloudFieldView?.refresh();void window.miniSupabaseSyncView?.refresh();}});</script>
     <script>
     if(window.MiniFirebaseFieldConfig){
       try{
         const cloudConfig=MiniFirebaseLink.validateConfig(window.MiniFirebaseFieldConfig,location.origin);
-        const cloudAuth=firebase.app('mini-field').auth();
+        const cloudAuth=MiniFirebaseSdk.getFieldAuth();
         const isLegacyBridge=cloudConfig.endpoint==='https://firebase-bridge-test.erlin.do';
         if(isLegacyBridge){
           const legacyCode=document.getElementById('firebase-link-code');
@@ -6033,8 +6033,10 @@
             renderDraftImportRows();
         }
 
-        const OCR_WEBHOOK_URL = 'https://n8n.erlin.do/webhook/asistencia-empleados-ocr';
-        const OCR_API_KEY = '9O079A-ufyMefqGd8v4oDJcU5mvMGwMstH89p1h3ImA';
+        let ocrBusy = false;
+        function getOcrUser() {
+            try { return window.MiniFirebaseSdk?.getFieldAuth().currentUser || null; } catch { return null; }
+        }
 
         function compressImageToBase64(file, maxWidth, quality) {
             return new Promise((resolve, reject) => {
@@ -6070,45 +6072,30 @@
             document.getElementById('ocr-loading').classList.remove('active');
         }
 
-        async function ocrSinglePhoto(file) {
+        async function ocrSinglePhoto(file, account) {
             const imageBase64 = await compressImageToBase64(file, 1600, 0.7);
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 30000);
-            let resp;
-            try {
-                resp = await fetch(OCR_WEBHOOK_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-API-Key': OCR_API_KEY },
-                    body: JSON.stringify({ imageBase64: imageBase64 }),
-                    signal: controller.signal
-                });
-            } catch (e) {
-                if (e && e.name === 'AbortError') throw new Error('la lectura tardó demasiado — revisá tu conexión');
-                throw new Error('sin conexión con el servidor OCR');
-            } finally {
-                clearTimeout(timer);
-            }
-            if (!resp.ok) throw new Error('el servidor OCR respondió ' + resp.status);
-            const data = await resp.json();
-            if (!data || !data.ok || !Array.isArray(data.employees)) {
-                throw new Error((data && data.error) || 'respuesta inválida');
-            }
-            return data.employees;
+            if (getOcrUser() !== account) throw new Error('La cuenta cambió. Vuelve a seleccionar la foto.');
+            return window.MiniOcrClient.request(imageBase64, getOcrUser);
         }
 
         async function handleOcrPhoto(e) {
             const files = e.target.files ? Array.from(e.target.files) : [];
             e.target.value = '';
-            if (!files.length) return;
+            if (!files.length || ocrBusy) return;
             const msg = document.getElementById('draft-import-msg');
+            let account;
+            try { account = window.MiniOcrClient.requireUser(getOcrUser); } catch (error) { msg.textContent = error.message; return; }
+            ocrBusy = true;
+            document.getElementById('btn-draft-photo').disabled = true;
             const multi = files.length > 1;
             showOcrLoading(multi ? 'Leyendo ' + files.length + ' fotos...' : 'Leyendo la foto...');
-            let added = 0, failed = 0;
+            let added = 0, failed = 0, firstError = '';
             try {
                 for (let i = 0; i < files.length; i++) {
                     if (multi) setOcrLoading('Procesando foto ' + (i + 1) + ' de ' + files.length + '...');
                     try {
-                        const employees = await ocrSinglePhoto(files[i]);
+                        const employees = await ocrSinglePhoto(files[i], account);
+                        if (getOcrUser() !== account) throw new Error('La cuenta cambió. Vuelve a seleccionar la foto.');
                         employees.forEach(emp => {
                             draftSession = draftImport.addRow(draftSession, {
                                 name: emp.name || '', number: emp.number || '',
@@ -6118,24 +6105,28 @@
                         });
                     } catch (err) {
                         failed++;
+                        if (!firstError) firstError = err.message || 'No se pudo leer la foto.';
+                        if (getOcrUser() !== account) break;
                     }
                 }
                 const emptyIds = draftSession.rows
                     .filter(r => !r.name && !r.number && !r.position && !r.sueldo)
                     .map(r => r.rowId);
-                emptyIds.forEach(id => { draftSession = draftImport.removeRow(draftSession, id); });
+                if (added) emptyIds.forEach(id => { draftSession = draftImport.removeRow(draftSession, id); });
                 renderDraftImportRows();
                 let result;
                 if (added === 0) {
-                    result = 'No se detectaron empleados' + (failed ? ' (' + failed + ' foto(s) fallaron)' : '');
+                    result = firstError || 'No se detectaron empleados. Prueba con otra foto o agrega filas manualmente.';
                 } else {
                     result = added + ' empleado(s) importados';
                     if (multi) result += ' de ' + files.length + ' fotos';
-                    if (failed) result += ' (' + failed + ' foto(s) fallaron)';
+                    if (failed) result += ' (' + failed + ' foto(s) fallaron: ' + firstError + ')';
                     result += ' — revisalos antes de guardar';
                 }
                 msg.textContent = result;
             } finally {
+                ocrBusy = false;
+                document.getElementById('btn-draft-photo').disabled = false;
                 hideOcrLoading();
             }
         }
@@ -6546,7 +6537,11 @@
             document.getElementById('btn-draft-add-row').onclick = addDraftImportRow;
             document.getElementById('btn-draft-commit').onclick = attemptDraftCommit;
             document.getElementById('btn-draft-autonumber').onclick = autoAssignDraftNumbers;
-            document.getElementById('btn-draft-photo').onclick = () => document.getElementById('ocr-photo-input').click();
+            document.getElementById('btn-draft-photo').onclick = () => {
+                if (ocrBusy) return;
+                try { window.MiniOcrClient.requireUser(getOcrUser); document.getElementById('ocr-photo-input').click(); }
+                catch (error) { document.getElementById('draft-import-msg').textContent = error.message; }
+            };
             document.getElementById('ocr-photo-input').onchange = handleOcrPhoto;
             document.getElementById('cam-input').onchange = onFabPhotoChosen;
             document.getElementById('gal-input').onchange = onFabPhotoChosen;

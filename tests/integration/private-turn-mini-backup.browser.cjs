@@ -47,7 +47,7 @@ async function main() {
         window.mockAuth = { currentUser: user, onAuthStateChanged(fn) { listeners.add(fn); fn(this.currentUser); return () => listeners.delete(fn); } };
         window.setFixtureAuth = user => { window.mockAuth.currentUser = user; for (const fn of listeners) fn(user); };
         window.setGuest = () => window.setFixtureAuth(null);
-        window.firebase = { app(name) { window.authNames.push(name); if (name !== 'mini-field') throw new Error('WRONG_AUTH'); return { auth: () => window.mockAuth }; } };
+        window.MiniFirebaseSdk = { getFieldAuth() { window.authNames.push('mini-field'); return window.mockAuth; } };
         window.NativeRtc = window.RTCPeerConnection;
       });
       phase = 'MOCK_PAGE_LOAD'; await page.goto(dev.origin); phase = 'BOOTSTRAP_READY'; await page.waitForFunction(() => !!window.privateTurnTest?.active);

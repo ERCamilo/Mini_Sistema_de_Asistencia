@@ -1,6 +1,15 @@
 {
-  "version": "2.24.1",
+  "version": "2.24.2",
   "changelog": [
+    {
+      "version": "2.24.2",
+      "date": "2026-12-17",
+      "title": "Acceso con Google más ligero",
+      "items": [
+        "Mini utiliza los componentes modulares de Firebase para el acceso con Google y mantiene tus sesiones y registros locales.",
+        "La importación de fotos de empleados utiliza una conexión protegida y requiere iniciar sesión; puedes seguir agregando empleados manualmente."
+      ]
+    },
     {
       "version": "2.24.1",
       "date": "2026-12-17",

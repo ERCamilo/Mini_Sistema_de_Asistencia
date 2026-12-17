@@ -365,7 +365,7 @@ async function openCustomDomainApplication(width) {
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) { blockedHttp.push(url.href); return route.abort(); }
-      if (url.pathname === '/vendor/firebase-app-compat.js') return route.fulfill({ contentType: 'text/javascript', body: `
+      if (url.pathname === '/vendor/firebase-modular.js') return route.fulfill({ contentType: 'text/javascript', body: `
         window.googleSdkFixture = { popupCalls: 0, persistence: [], providers: [] };
         const auth = {
           currentUser: null,
@@ -383,13 +383,14 @@ async function openCustomDomainApplication(width) {
           signOut() { return Promise.resolve(); }
         };
         const app = { auth: () => auth };
-        window.firebase = {
+        window.MiniFirebaseSdk = {
           initializeApp(config, name) { googleSdkFixture.config = config; googleSdkFixture.appName = name; return app; },
-          app: () => app,
-          auth: { GoogleAuthProvider: class { setCustomParameters(parameters) { this.parameters = parameters; } } }
+          getAuth: () => auth, getFieldAuth: () => auth,
+          prepareLocalPersistence: a => a.setPersistence('local'), onAuthStateChanged: (a,fn) => a.onAuthStateChanged(fn),
+          signInWithPopup: (a,p) => a.signInWithPopup(p), signOut: a => a.signOut(),
+          GoogleAuthProvider: class { setCustomParameters(parameters) { this.parameters = parameters; } }
         };
       ` });
-      if (url.pathname === '/vendor/firebase-auth-compat.js') return route.fulfill({ contentType: 'text/javascript', body: '// Auth SDK boundary supplied by the local fixture.' });
       // Browser sees only the exact custom origin; bytes come from the local fixture server.
       return route.fulfill({ response: await route.fetch({ url: base + url.pathname + url.search }) });
     });
@@ -1084,7 +1085,7 @@ test('Supabase por período permite omitir días y reintentar solo la fecha pend
     });
     await page.waitForFunction(() => localDbReady);
     await page.evaluate(async () => {
-      firebase.app('mini-field').auth().currentUser = { uid: 'field-user', getIdToken: async () => 'fixture' };
+      MiniFirebaseSdk.getFieldAuth().currentUser = { uid: 'field-user', getIdToken: async () => 'fixture' };
       localStorage.setItem('users', JSON.stringify([
         { id: 'a', number: '001', name: 'Ana Pérez', saProjectId: 'P1', saEmployeeId: 'EMP-1' },
         { id: 'b', number: '002', name: 'Luis', saProjectId: 'P2', saEmployeeId: 'EMP-2' }
@@ -1153,7 +1154,7 @@ test('Nube en Mini a 320 px abre Conexiones y comparte la obra sin enviar', asyn
       return route.fulfill({ json: { ok: true, data: { projects: [{ saProjectId:'P1', nombre:'Torre Norte' }] } } });
     });
     await page.evaluate(() => {
-      const auth = firebase.app('mini-field').auth();
+      const auth = MiniFirebaseSdk.getFieldAuth();
       auth.currentUser = { uid:'field-user', getIdToken:async ()=>'fixture' };
       for (const notify of auth.listeners) notify(auth.currentUser);
     });
@@ -1264,7 +1265,7 @@ test('Cabecera consolidada muestra foto Google y permite cambiar de obra sin env
       return route.fulfill({json:{ok:true,data:{projects:[{saProjectId:'P1',nombre:'Torre Norte'},{saProjectId:'P2',nombre:'Torre Sur'}]}}});
     });
     await page.evaluate(()=>{
-      const auth = firebase.app('mini-field').auth();
+      const auth = MiniFirebaseSdk.getFieldAuth();
       auth.currentUser = {uid:'field-user',email:'ana@example.test',displayName:'Ana',photoURL:'https://lh3.googleusercontent.com/a/ok',getIdToken:async ()=>'fixture'};
       for(const notify of auth.listeners)notify(auth.currentUser);
     });

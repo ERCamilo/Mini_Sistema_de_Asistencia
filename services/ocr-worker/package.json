@@ -1,0 +1,13 @@
+{
+  "name": "mini-ocr-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test spec/*.spec.mjs",
+    "deploy": "wrangler deploy",
+    "dry-run": "wrangler deploy --dry-run --outdir /tmp/mini-ocr-worker-dist"
+  },
+  "dependencies": { "jose": "6.3.1" },
+  "devDependencies": { "wrangler": "4.175.0" }
+}

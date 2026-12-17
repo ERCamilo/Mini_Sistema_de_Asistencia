@@ -47,6 +47,11 @@ jobs:
       - name: Export private TURN test tool output
         run: echo "PRIVATE_TURN_TOOL_OUTPUT=$RUNNER_TEMP/private-turn-tool" >> "$GITHUB_ENV"
       - run: npm test
+      - name: OCR Worker contract (isolated)
+        run: |
+          npm ci --prefix services/ocr-worker
+          npm --prefix services/ocr-worker test
+          npm --prefix services/ocr-worker run dry-run
 
   tutorials:
     name: Tutoriales (modo prueba)

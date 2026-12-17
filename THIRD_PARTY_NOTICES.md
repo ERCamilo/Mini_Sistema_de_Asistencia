@@ -33,16 +33,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Firebase JavaScript SDK 13.5.1 (Auth y App compat)
+## Firebase JavaScript SDK 13.5.1 (App y Auth modular)
 
-Archivos vendor/firebase-app-compat.js y vendor/firebase-auth-compat.js copiados sin modificar del paquete oficial firebase@13.5.1. Licencia Apache-2.0 en vendor/FIREBASE_LICENSE. Fuente https://github.com/firebase/firebase-js-sdk . SDK local; Google OAuth requiere conexión al proveedor al iniciar sesión.
+`vendor/firebase-modular.js` es un bundle generado de los módulos oficiales `firebase/app` y `firebase/auth` de `firebase@13.5.1`, sin imports Compat ni CDN. Licencia Apache-2.0 en `vendor/FIREBASE_LICENSE`. Fuente: https://github.com/firebase/firebase-js-sdk. Versiones internas App 0.16.8 y Auth 1.13.13. La constante SDK_VERSION de @firebase/app 0.16.8 informa 13.5.0 aunque la distribución firebase fijada es 13.5.1; se conserva ese valor upstream sin modificar. Google OAuth requiere conexión al proveedor.
 
-Origen: `npm pack firebase@13.5.1` (paquete oficial). SHA-256 exacto:
+Reproducción: `npm ci --prefix scripts/firebase-modular` y `node scripts/firebase-modular/build.mjs`. Dependencias de construcción aisladas, no se publican ni se instalan en el cliente.
 
-- `firebase-app-compat.js`: `b25844a79541101c28cdff8c66d5e1c8ea238c2c479f3558508320d44cd272d5`
-- `firebase-auth-compat.js`: `0edbe63117ec2ee666146cad7080cf80d311785ca14ac83538cb23d2ced1ce99`
-
-Versiones internas de este paquete: app 0.16.8, app-compat 0.5.24, auth 1.13.13, auth-compat 0.6.18.
+SHA-256: `96e7787109a2a5d663eac36f618556aa56a1e1c1aaa52301c0676d9e5afa78bb`.
 
 ## WhatsApp brand asset
 
