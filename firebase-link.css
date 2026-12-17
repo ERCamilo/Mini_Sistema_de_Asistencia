@@ -18,3 +18,26 @@
 .org-share-row button {min-height:44px;margin-top:6px;}
 .org-share-row button[aria-pressed="true"] {background:var(--accent-color);color:var(--bg-color);}
 #cloud-field-members select {min-height:44px;width:100%;}
+
+.top-nav:has(#mini-cloud:not([hidden])) { grid-template-columns:44px minmax(0,1fr) 44px 48px; gap:4px; padding-inline:10px; }
+#mini-cloud[hidden], #mini-exchange [hidden], #supabase-mini-panel [hidden], #supabase-mini-panel[hidden] { display:none!important; }
+#mini-cloud svg,.exchange-option svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; color:var(--accent-color); flex:none; }
+#mini-exchange { box-sizing:border-box; width:min(360px,calc(100% - 24px)); margin:auto; padding:16px; border-radius:20px; background:var(--card-bg); color:var(--text-color); border:1px solid var(--border-color); }
+#mini-exchange::backdrop { background:rgba(9,16,26,.48); }
+#mini-exchange form { display:flex; justify-content:space-between; align-items:center; }
+#exchange-title { font-size:1.14rem; margin:0; }
+#exchange-scope { overflow-wrap:anywhere; font-size:.91rem; margin:4px 0 16px; }
+#mini-exchange .exchange-option { margin:8px 0; }
+.exchange-option { display:flex; align-items:center; gap:12px; background:var(--input-bg); color:var(--text-color); border:1px solid var(--border-color); width:100%; padding:12px; border-radius:14px; text-align:left; font:inherit; cursor:pointer; }
+.exchange-option small { display:block; margin-top:3px; font-size:.8rem; color:var(--text-muted); }
+.exchange-option:is(:hover,:focus-visible,[aria-expanded=true]) { border-color:var(--accent-color); }
+.exchange-option:disabled { opacity:.65; cursor:wait; }
+#exchange-days { display:grid; gap:8px; min-width:0; }
+#supabase-mini-panel :is(button,select,input), #mini-exchange button { min-height:44px; }
+@media(prefers-reduced-motion:no-preference) {
+  #mini-exchange[open], #exchange-days:not([hidden]) { animation:exchange-in .23s cubic-bezier(.2,.8,.25,1); }
+  .exchange-option svg { transition:transform .18s ease; }
+  .exchange-option:active svg { transform:translateY(-3px); }
+  #exchange-download:active svg,#supabase-mini-roster:active svg { transform:translateY(3px); }
+  @keyframes exchange-in { from { opacity:0; transform:translateY(7px) scale(.985); } }
+}

@@ -57,7 +57,8 @@ declare const MiniCloudField: {
         applied?: (projectId: string) => { rosterVersion?: string; generatedAt?: string } | null;
         build: (projectId: string, rosterVersion: string, workDate: string, deviceId: string) => Promise<Submission | null>;
         deviceId?: () => string;
-        openModal?: () => void;
+        openModal?: () => void | Promise<void>;
+        notice?: (message: string) => void;
     }
 
     interface MountOptions {
@@ -397,14 +398,107 @@ declare const MiniCloudField: {
         });
 
         function setStatus(message: string) {
-            if (statusEl) statusEl.textContent = message;
+            if (statusEl) {
+                delete statusEl.dataset.offline;
+                statusEl.textContent = message;
+            }
         }
 
         function setInviteStatus(message: string) {
             if (inviteStatusEl) inviteStatusEl.textContent = message;
         }
 
+        const cloud = d.getElementById('mini-cloud') as HTMLButtonElement | null;
+        const dialog = d.getElementById('mini-exchange') as HTMLDialogElement | null;
+        const hint = d.getElementById('exchange-scope');
+        const upload = d.getElementById('supabase-mini-upload') as HTMLButtonElement | null;
+        const days = d.getElementById('exchange-days');
+        const quickUpload = d.getElementById('exchange-upload') as HTMLButtonElement | null;
+        const quickDownload = d.getElementById('exchange-download') as HTMLButtonElement | null;
+        const connect = d.getElementById('exchange-connect');
+        let revision = 0;
+        let opening = false;
+        const offline = () => d.defaultView?.navigator.onLine === false;
+
+        function renderExchange() {
+            if (!hint || !quickUpload || !quickDownload || !connect) return;
+            const signed = options.hooks.user()?.uid === currentUid && !!currentUid;
+            const project = signed && projects.find(p => p.saProjectId === projectSelect?.value);
+            const name = project && (project.nombre || project.saProjectId);
+            const message = offline() ? 'Sin conexión. Tus datos siguen en Mini.'
+                : !signed ? 'Inicia sesión en Conexiones para elegir tu obra.'
+                : busy ? 'Operación en curso…'
+                : !project ? 'Elige o vincula una obra en Conexiones.' : '';
+            hint.textContent = [name, message].filter(Boolean).join(' · ');
+            quickUpload.hidden = quickDownload.hidden = !project;
+            quickUpload.disabled = quickDownload.disabled = busy || offline();
+            connect.hidden = !!project && !offline();
+        }
+
+        function expandDays(expanded: boolean) {
+            if (days) days.hidden = !expanded;
+            upload?.setAttribute('aria-expanded', String(expanded));
+        }
+
+        async function enterExchange(action?: HTMLButtonElement | null) {
+            if (opening || !dialog?.open) return;
+            const expected = revision;
+            const project = projectSelect?.value;
+            opening = true;
+            dialog.close();
+            try {
+                await options.hooks.openModal?.();
+                if (!panel?.isConnected || !panel.getClientRects().length) return;
+                if (!action || expected !== revision || project !== projectSelect?.value ||
+                    currentUid !== options.hooks.user()?.uid || offline() || busy || action.disabled) {
+                    (loginBtn && !loginBtn.hidden ? loginBtn : projectSelect?.value ? projectSelect : inviteInput)?.focus();
+                    panel.scrollIntoView({block:'start'});
+                    return;
+                }
+                action.focus();
+                if (action === upload) expandDays(false);
+                action.click();
+            } catch {
+                setStatus('No se pudo abrir el intercambio. Vuelve a Conexiones.');
+                dialog.showModal();
+                if (hint) hint.textContent = 'No se pudo abrir Conexiones. Intenta de nuevo.';
+            } finally {
+                opening = false;
+            }
+        }
+
+        if (cloud && dialog) {
+            cloud.hidden = false;
+            cloud.addEventListener('click', () => {
+                if (opening || dialog.open) return;
+                renderExchange();
+                dialog.showModal();
+            });
+            quickUpload?.addEventListener('click', () => void enterExchange(upload));
+            quickDownload?.addEventListener('click', () => void enterExchange(rosterBtn));
+            connect?.addEventListener('click', () => void enterExchange());
+            d.defaultView?.addEventListener('online', syncDisabled);
+            d.defaultView?.addEventListener('offline', syncDisabled);
+        }
+        upload?.addEventListener('click', () => {
+            if (days && !days.hidden) {
+                expandDays(false);
+                return;
+            }
+            expandDays(true);
+            dayPicker?.host.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+            days?.scrollIntoView({block:'nearest'});
+        });
+
         function syncDisabled() {
+            renderExchange();
+            if (statusEl && offline() && !busy && !statusEl.textContent) {
+                statusEl.textContent = 'Sin conexión. Puedes revisar los días sin enviarlos.';
+                statusEl.dataset.offline = 'true';
+            } else if (statusEl?.dataset.offline && !offline()) {
+                setStatus('');
+            }
+            if (upload) upload.disabled = busy || !projectSelect?.value || !options.hooks.user();
             const signedIn = Boolean(options.hooks.user());
             const hasProject = Boolean(projectSelect && projectSelect.value);
             if (loginBtn) {
@@ -451,7 +545,7 @@ declare const MiniCloudField: {
             if (prev && projects.some(p => p.saProjectId === prev)) {
                 projectSelect.value = prev;
             }
-            if (prev !== projectSelect.value) resetBatch();
+            if (prev !== projectSelect.value) changeProject();
             if (inviteDetails && projects.length === 0 && options.hooks.user()) {
                 inviteDetails.open = true;
             }
@@ -513,8 +607,9 @@ declare const MiniCloudField: {
             }
             await runTask(async () => {
                 setStatus('Consultando tus obras autorizadas...');
+                const initialRevision = revision;
                 const data = await client.me();
-                if (user.uid !== options.hooks.user()?.uid) return;
+                if (initialRevision !== revision || user.uid !== options.hooks.user()?.uid) return;
                 projects = Array.isArray(data?.projects) ? data.projects : [];
                 renderProjects();
                 if (projects.length === 0) {
@@ -560,19 +655,24 @@ declare const MiniCloudField: {
 
         async function pullRoster() {
             const projectId = projectSelect?.value || '';
-            if (!projectId) return;
+            if (!projectId || busy || !currentUid) return;
+            if (offline()) return setStatus('Sin conexión. Vuelve a intentar cuando tengas internet.');
+            const expected = revision;
+            const valid = () => expected === revision && currentUid === options.hooks.user()?.uid && projectId === projectSelect?.value;
             await runTask(async () => {
                 const applied = options.hooks.applied ? options.hooks.applied(projectId) : null;
                 setStatus('Consultando personal actualizado...');
                 const data = await client.getRoster(projectId, applied?.rosterVersion || null);
+                if (!valid()) return;
+                if (data?.saProjectId && data.saProjectId !== projectId) throw createApiError('PAYLOAD_INVALIDO');
                 if (data?.unchanged === true) {
                     setStatus('El personal de esta obra ya está al día.');
                     return;
                 }
                 const cleanRoster = sanitizeRosterForReview(data, projectId);
                 await options.hooks.review(cleanRoster);
-                setStatus('Personal recibido. Revisa y aplica los cambios.');
-            });
+                if (valid()) setStatus('Personal recibido. Revisa y aplica los cambios.');
+            }, message => { if (valid()) setStatus(message); });
         }
 
         function resetBatch() {
@@ -586,7 +686,7 @@ declare const MiniCloudField: {
         }
 
         function scope() {
-            return JSON.stringify([options.hooks.user()?.uid, projectSelect?.value, dayPicker?.dates()]);
+            return JSON.stringify([revision, options.hooks.user()?.uid, projectSelect?.value, dayPicker?.dates()]);
         }
 
         async function buildDays(dates: string[]) {
@@ -683,6 +783,10 @@ declare const MiniCloudField: {
 
         async function sendAttendance() {
             if (!dayPicker || !batch.some(pending)) return;
+            if (offline()) {
+                if (summary) summary.textContent = 'Sin conexión. Conservamos la selección para que puedas reintentar.';
+                return;
+            }
             await runTask(async () => {
                 if (scope() !== batchScope) {
                     resetBatch();
@@ -716,6 +820,9 @@ declare const MiniCloudField: {
                             controller.signal.removeEventListener('abort', abort);
                         }
                     }, { signal: controller.signal, update: showProgress, storage: localStorage });
+                    if (scope() === batchScope && batch.length && batch.every(day => day.state === 'received' || day.state === 'duplicate')) {
+                        options.hooks.notice?.('Asistencia recibida en Revisiones');
+                    }
                 } finally {
                     sending = undefined;
                 }
@@ -798,12 +905,20 @@ declare const MiniCloudField: {
         inviteBtn?.addEventListener('click', () => { void requestInvite(); });
         scanBtn?.addEventListener('click', () => { void startQrScanner(); });
         scanStopBtn?.addEventListener('click', () => { stopQrScanner(); });
-        projectSelect?.addEventListener('change', resetBatch);
+        function changeProject() {
+            revision++;
+            expandDays(false);
+            resetBatch();
+            setStatus('');
+            syncDisabled();
+        }
+        projectSelect?.addEventListener('change', changeProject);
 
         if (typeof options.hooks.subscribe === 'function') {
             options.hooks.subscribe(user => {
                 const nextUid = user?.uid || null;
                 if (nextUid !== currentUid) {
+                    revision++;
                     currentUid = nextUid;
                     projects = [];
                     resetBatch();

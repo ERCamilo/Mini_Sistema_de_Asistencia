@@ -2526,6 +2526,9 @@
     <div class="top-nav">
         <button type="button" class="header-theme-btn" id="btn-theme-quick" onclick="toggleQuickTheme()" aria-label="Cambiar tema" title="Cambiar tema"><span class="ic" data-icon="sun"></span></button>
         <div class="app-title" id="section-title">Asistencia</div>
+        <button type="button" class="menu-btn" id="mini-cloud" aria-label="Intercambio con Revisiones" aria-haspopup="dialog" aria-controls="mini-exchange" hidden>
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a5 5 0 0 1-1-9.9 6.5 6.5 0 0 1 12.6 1.1A4.5 4.5 0 0 1 18 19H7Z"/></svg>
+        </button>
         <button type="button" class="header-p2p-link" id="btn-attendance-link" data-p2p-state="unlinked" data-p2p-header-state="unlinked" onclick="openP2PTransferModal()" aria-label="Conexión directa sin vincular. Abrir Conexiones para vincular SA u otro Mini" title="Conexión directa sin vincular">
             <span class="header-p2p-ring" aria-hidden="true">
                 <img class="header-p2p-app-icon" src="./sa-app-icon.svg" alt="" decoding="async">
@@ -2536,6 +2539,20 @@
             <span class="header-p2p-link-label">Estado de SA</span>
         </button>
     </div>
+
+    <dialog id="mini-exchange" aria-labelledby="exchange-title" aria-describedby="exchange-scope">
+        <form method="dialog"><h2 id="exchange-title">Intercambio</h2><button class="menu-btn" aria-label="Cerrar" autofocus>×</button></form>
+        <p id="exchange-scope" role="status"></p>
+        <button type="button" class="exchange-option" id="exchange-upload">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>
+            <span><strong>Subir asistencia</strong><small>Elige los días y revisa antes de enviar.</small></span>
+        </button>
+        <button type="button" class="exchange-option" id="exchange-download">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>
+            <span><strong>Descargar personal</strong><small>Revisa los cambios antes de aplicarlos.</small></span>
+        </button>
+        <button type="button" class="btn-full btn-secondary" id="exchange-connect">Ir a Conexiones</button>
+    </dialog>
 
     <!-- VISTA PRINCIPAL -->
     <div id="attendance-view">
@@ -3756,8 +3773,8 @@
                     <div style="padding:14px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.32);display:flex;flex-direction:column;gap:8px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                             <div>
-                                <h3 style="margin:0;font-size:1rem;">Revisiones y Supabase</h3>
-                                <small style="opacity:0.8;font-size:0.8rem;">Envía hasta 31 días de asistencia por vez.</small>
+                                <h3 style="margin:0;font-size:1rem;">Intercambio con Revisiones</h3>
+                                <small style="opacity:0.8;font-size:0.8rem;">Asistencia y personal de obra.</small>
                             </div>
                             <button type="button" id="supabase-mini-refresh" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;border-radius:8px;">Actualizar</button>
                         </div>
@@ -3766,13 +3783,22 @@
                         <div id="supabase-mini-work" hidden style="display:flex;flex-direction:column;gap:8px;">
                             <label for="supabase-mini-project" style="font-size:0.85rem;">Obra en Revisiones</label>
                             <select id="supabase-mini-project" class="search-input" aria-label="Obra autorizada en Supabase"></select>
-                            <button type="button" id="supabase-mini-roster" class="btn-full btn-secondary">Recibir personal desde Revisiones</button>
-                            <label for="supabase-mini-date" style="font-size:0.85rem;margin-top:4px;">Fecha de asistencia</label>
-                            <input type="date" id="supabase-mini-date" class="search-input">
-                            <button type="button" id="supabase-mini-preview" class="btn-full btn-primary">Revisar asistencia</button>
-                            <p id="supabase-mini-summary" role="status" aria-live="polite"></p>
-                            <div id="supabase-mini-results"></div>
-                            <button type="button" id="supabase-mini-send" class="btn-full btn-primary" hidden>Enviar a Revisiones</button>
+                            <button type="button" aria-expanded="false" aria-controls="exchange-days" class="exchange-option" id="supabase-mini-upload">
+                                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>
+                                <span><strong>Subir asistencia</strong><small>Selecciona hasta 31 días.</small></span>
+                            </button>
+                            <button type="button" class="exchange-option" id="supabase-mini-roster">
+                                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>
+                                <span><strong>Descargar personal</strong><small>Revisa los cambios de esta obra.</small></span>
+                            </button>
+                            <div id="exchange-days" hidden>
+                                <label for="supabase-mini-date" style="font-size:0.85rem;margin-top:4px;">Fecha de asistencia</label>
+                                <input type="date" id="supabase-mini-date" class="search-input">
+                                <button type="button" id="supabase-mini-preview" class="btn-full btn-primary">Revisar asistencia</button>
+                                <p id="supabase-mini-summary" role="status" aria-live="polite"></p>
+                                <div id="supabase-mini-results"></div>
+                                <button type="button" id="supabase-mini-send" class="btn-full btn-primary" hidden>Enviar a Revisiones</button>
+                            </div>
                         </div>
                     </div>
                     <details id="supabase-mini-invite-details" class="firebase-link-details" style="padding:12px;border-radius:12px;">
@@ -3820,7 +3846,8 @@
         window.miniSupabaseSyncView=MiniSupabaseSync.mount({document,hooks:{
           user:()=>cloudAuth.currentUser,
           subscribe:fn=>cloudAuth.onAuthStateChanged(fn),
-          openModal:()=>{if(typeof openModal==='function')openModal('firebase-link-modal');},
+          openModal:()=>window.openP2PTransferModal('internet'),
+          notice:message=>window.MiniNotice?.show({state:'success',title:message,duration:3600}),
           review:async roster=>{await window.reviewFirebaseRoster(roster);},
           applied:projectId=>window.MiniP2PRosterVersions?.getGuard().getLastApplied(projectId)||null,
           deviceId:()=>MiniCloudField.getDeviceIdentity(localStorage).deviceId,

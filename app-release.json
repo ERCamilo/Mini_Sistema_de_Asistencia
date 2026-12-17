@@ -1,6 +1,15 @@
 {
-  "version": "2.20.0",
+  "version": "2.21.0",
   "changelog": [
+    {
+      "version": "2.21.0",
+      "date": "2026-12-16",
+      "title": "Intercambio desde la nube",
+      "items": [
+        "Toca la nube para consultar tu obra, subir asistencia o descargar personal.",
+        "En Conexiones puedes elegir los días y revisarlos antes de enviar. Mini avisa cuando Revisiones confirma la recepción de todos los días."
+      ]
+    },
     {
       "version": "2.20.0",
       "date": "2026-12-15",

@@ -369,7 +369,12 @@ async function openCustomDomainApplication(width) {
         window.googleSdkFixture = { popupCalls: 0, persistence: [], providers: [] };
         const auth = {
           currentUser: null,
-          onAuthStateChanged(callback) { callback(null); return () => {}; },
+          listeners: new Set(),
+          onAuthStateChanged(callback) {
+            this.listeners.add(callback);
+            callback(this.currentUser);
+            return () => this.listeners.delete(callback);
+          },
           setPersistence(mode) { googleSdkFixture.persistence.push(mode); return Promise.resolve(); },
           signInWithPopup(provider) {
             googleSdkFixture.popupCalls++; googleSdkFixture.providers.push(provider.parameters);
@@ -1092,6 +1097,7 @@ test('Supabase por período permite omitir días y reintentar solo la fecha pend
     });
     await page.click('#btn-attendance-link');
     const panel = page.locator('#supabase-mini-panel');
+    await panel.locator('#supabase-mini-upload').click();
     await panel.getByRole('button', { name: 'Varios días' }).click();
     await panel.locator('#supabase-mini-date-from').fill('2026-12-01');
     await panel.locator('#supabase-mini-date-to').fill('2026-12-04');
@@ -1136,4 +1142,28 @@ test('Supabase por período permite omitir días y reintentar solo la fecha pend
   } finally {
     await context.close();
   }
+});
+
+test('Nube en Mini a 320 px abre Conexiones y comparte la obra sin enviar', async () => {
+  const { page, context, errors } = await openCustomDomainApplication(320);
+  const requests = [];
+  try {
+    await page.route('**/functions/v1/mini-api', route => {
+      requests.push(route.request().postDataJSON().action);
+      return route.fulfill({ json: { ok: true, data: { projects: [{ saProjectId:'P1', nombre:'Torre Norte' }] } } });
+    });
+    await page.evaluate(() => {
+      const auth = firebase.app('mini-field').auth();
+      auth.currentUser = { uid:'field-user', getIdToken:async ()=>'fixture' };
+      for (const notify of auth.listeners) notify(auth.currentUser);
+    });
+    await page.waitForFunction(() => document.querySelector('#supabase-mini-project').value === 'P1');
+    await page.click('#mini-cloud');
+    assert.match(await page.innerText('#mini-exchange'), /Torre Norte/);
+    await page.click('#exchange-upload');
+    await page.waitForSelector('#supabase-mini-date');
+    assert.equal(await page.inputValue('#supabase-mini-project'), 'P1');
+    assert.deepEqual(requests, ['me']);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });
