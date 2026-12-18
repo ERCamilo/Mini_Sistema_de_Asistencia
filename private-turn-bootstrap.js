@@ -474,7 +474,7 @@
         function miniAuth() {
             var _a;
             try {
-                return ((_a = root.firebase) === null || _a === void 0 ? void 0 : _a.app('mini-field').auth()) || null;
+                return ((_a = root.MiniFirebaseSdk) === null || _a === void 0 ? void 0 : _a.getFieldAuth()) || null;
             }
             catch {
                 return null;

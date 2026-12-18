@@ -12,7 +12,7 @@ function fixture(overrides = {}) {
   const original = async options => { factoryCalls.push(options); return { pc: {}, close() {} }; };
   const root = { console, URL, Promise, Map, Set, WeakMap, AbortController, TextDecoder, setTimeout, clearTimeout,
     location: { origin: 'https://127.0.0.1:9443' }, SaMiniP2P: { createRtcSession: original },
-    firebase: { app(name) { appNames.push(name); return { auth: () => auth }; } },
+    MiniFirebaseSdk: { getFieldAuth() { appNames.push('mini-field'); return auth; } },
     fetch: async () => { requests++; return Response.json({ username: 'synthetic-user', credential: 'synthetic-password', ttl: 300, expiresAt: time + 300000, iceServers: [{ urls: 'turn:turn.test.invalid:3478', username: 'synthetic-user', credential: 'synthetic-password' }] }); }, ...overrides };
   vm.runInNewContext(providerSource, root); vm.runInNewContext(bootstrapSource, root);
   const options = { enabled: true, appIdentity: 'mini', contract, getScope: () => scope, now: () => time };
@@ -33,13 +33,13 @@ test('Mini resolves only the existing named account and supplies ordinary TURN f
   assert.equal(f.calls()[0].iceTransportPolicy, 'all'); assert.ok(f.appNames.length); assert.ok(f.appNames.every(name => name === 'mini-field')); assert.equal(f.requests(), 1); handle.dispose();
 });
 test('SA waits for primary modular Auth once and never consults compat account', async () => {
-  const f = fixture({ firebase: { app() { throw new Error('wrong SDK'); } } }); const gate = deferred(); let imports = 0;
+  const f = fixture({ MiniFirebaseSdk: { getFieldAuth() { throw new Error('wrong SDK'); } } }); const gate = deferred(); let imports = 0;
   const handle = f.install({ appIdentity: 'sa', loadSaAuth: () => { imports++; return gate.promise; } });
   const a = f.root.SaMiniP2P.createRtcSession({}), b = f.root.SaMiniP2P.createRtcSession({}); assert.equal(f.calls().length, 0); gate.resolve(f.auth); await Promise.all([a, b]);
   assert.equal(imports, 1); assert.equal(f.calls().length, 2); assert.equal(f.calls()[0].iceTransportPolicy, 'all'); handle.dispose();
 });
 test('SDK named app can appear after bootstrap without creating a new one', async () => {
-  const f = fixture(); let ready = false; f.root.firebase.app = () => { if (!ready) throw new Error('not initialized'); return { auth: () => f.auth }; };
+  const f = fixture(); let ready = false; f.root.MiniFirebaseSdk.getFieldAuth = () => { if (!ready) throw new Error('not initialized'); return f.auth; };
   const handle = f.install(); const guest = {}; await f.root.SaMiniP2P.createRtcSession(guest); assert.equal(f.calls()[0], guest);
   ready = true; await f.root.SaMiniP2P.createRtcSession({}); assert.equal(f.requests(), 1); handle.dispose();
 });

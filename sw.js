@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.24.1-20261217-070908-423';
+const CACHE_VERSION = 'asistencia-v2.24.2-20261217-131945-733';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 
@@ -39,6 +39,7 @@ const PRECACHE_ASSETS = [
   './import-history-repository.js',
   './work-context.js',
   './firebase-link.js',
+  './ocr-client.js',
   './cloud-field.js',
   './supabase-mini.js',
   './mini-header.js',
@@ -51,8 +52,7 @@ const PRECACHE_ASSETS = [
   './firebase-link.css',
   './google-sign-in.css',
   './vendor/google-g.png',
-  './vendor/firebase-app-compat.js',
-  './vendor/firebase-auth-compat.js',
+  './vendor/firebase-modular.js',
   './bulk-actions.js',
   './local-date.js',
   './report-send-guard.js',

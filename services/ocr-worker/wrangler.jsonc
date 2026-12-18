@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mini-ocr-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "ocr-api.erlin.do", "custom_domain": true }],
+  "vars": {
+    "FIREBASE_PROJECT_ID": "phoenix-asistencia-ab641",
+    "ALLOWED_ORIGINS": "https://miniasist.erlin.do",
+    "USER_DAILY_LIMIT": "10",
+    "USER_MINUTE_LIMIT": "3",
+    "GLOBAL_DAILY_LIMIT": "100"
+  },
+  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "OcrQuota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OcrQuota"] }],
+  "observability": { "enabled": false }
+}

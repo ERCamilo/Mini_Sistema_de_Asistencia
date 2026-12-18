@@ -226,14 +226,14 @@
         return { state, preview, confirm, cancel, login, logout, subscribe: (fn) => { listeners.add(fn); fn(state()); return () => listeners.delete(fn); }, dispose: () => { epoch++; code = ''; unsubscribe(); listeners.clear(); } };
     }
     function createBrowserAuth(sdk, config) {
-        const auth = sdk.initializeApp(config.firebase, 'mini-field').auth();
+        const auth = sdk.getAuth(sdk.initializeApp(config.firebase, 'mini-field'));
         if (config.emulator)
-            auth.useEmulator(config.emulator);
-        const preparePersistence = () => auth.setPersistence('local').then(() => ({ ok: true }), error => ({ ok: false, error }));
+            sdk.connectAuthEmulator(auth, config.emulator);
+        const preparePersistence = () => sdk.prepareLocalPersistence(auth).then(() => ({ ok: true }), error => ({ ok: false, error }));
         let ready = preparePersistence();
         return {
             getUser: () => auth.currentUser,
-            subscribe: fn => auth.onAuthStateChanged(fn),
+            subscribe: fn => sdk.onAuthStateChanged(auth, fn),
             login: async () => {
                 const attempt = ready !== null && ready !== void 0 ? ready : (ready = preparePersistence());
                 const result = await attempt;
@@ -242,11 +242,11 @@
                         ready = null;
                     throw result.error;
                 }
-                const provider = new sdk.auth.GoogleAuthProvider();
+                const provider = new sdk.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
-                return auth.signInWithPopup(provider);
+                return sdk.signInWithPopup(auth, provider);
             },
-            logout: () => auth.signOut()
+            logout: () => sdk.signOut(auth)
         };
     }
     function mount(options) {

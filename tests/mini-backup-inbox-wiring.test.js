@@ -320,7 +320,7 @@ test('actual inbox receives an offer on either ID role without membership alloca
 test('actual account invalidation stops standby and late factory cannot recreate it', async () => {
   let authChanged, resolve, entered; const ready = new Promise(r => { entered = r; });
   const auth = { currentUser: { uid: 'one' }, onAuthStateChanged(fn) { authChanged = fn; fn(this.currentUser); return () => {}; } };
-  const h = inboxHarness(); h.ctx.root.firebase = { app: () => ({ auth: () => auth }) };
+  const h = inboxHarness(); h.ctx.root.MiniFirebaseSdk = { getFieldAuth: () => auth };
   const entry = await h.ctx.ensure(inboxPeer);
   h.ctx.core.createRtcSession = () => { entered(); return new Promise(r => { resolve = r; }); };
   const pending = entry.availability.demand(); const rejected = assert.rejects(pending); await ready;
@@ -458,7 +458,7 @@ test('a stopped old owner cannot cancel a replacement acquisition intent', async
 
 test('account logout cancels a pending lookup before any listener exists', async () => {
   const h = reconnectHarness(); let release, accountChanged;
-  h.ctx.root.firebase = { app: () => ({ auth: () => ({ currentUser: { uid: 'synthetic' }, onAuthStateChanged(fn) { accountChanged = fn; fn({ uid: 'synthetic' }); return () => {}; } }) }) };
+  h.ctx.root.MiniFirebaseSdk = { getFieldAuth: () => ({ currentUser: { uid: 'synthetic' }, onAuthStateChanged(fn) { accountChanged = fn; fn({ uid: 'synthetic' }); return () => {}; } }) };
   h.ctx.identityStore.getPeer = () => new Promise(r => { release = r; });
   const connecting = h.ctx.reconnect(inboxPeer.peerId); const rejected = assert.rejects(connecting);
   assert.equal(typeof accountChanged, 'function'); accountChanged(null); await rejected;
@@ -526,7 +526,7 @@ test('armed retry cannot stop manual acquisition while shared signaling setup is
 function accountInboxHarness(initial = null) {
  const h = inboxHarness(); let changed;
  const auth = { currentUser: initial, onAuthStateChanged(fn) { changed = fn; return () => { changed = null; }; } };
- h.ctx.root.firebase = { app: () => ({ auth: () => auth }) };
+ h.ctx.root.MiniFirebaseSdk = { getFieldAuth: () => auth };
  return { ...h, auth, change(user) { auth.currentUser = user; changed?.(user); } };
 }
 const authenticatedOffer = { type:'signal', frame:{v:1,type:'offer',data:{type:'offer',sdp:'v=0\r\no=- 300 1 IN IP4 0.0.0.0\r\na=ice-ufrag:restored\r\n'}} };
@@ -615,7 +615,7 @@ test('idle snapshot has no fabricated close and socket loss is classified withou
 test('changed link and account transition suppress late display fingerprints', async () => {
  for(const change of ['link','account']){
  const h=inboxHarness();const peer={...inboxPeer};let resolve,authCallback;h.ctx.root.MiniConnectionPresentation={...require('../connection-presentation.js'),createLinkFingerprint:()=>new Promise(r=>{resolve=r;})};
- h.ctx.root.firebase={app:()=>({auth:()=>({currentUser:{uid:'A'},onAuthStateChanged(fn){authCallback=fn;return ()=>{};}})})};
+ h.ctx.root.MiniFirebaseSdk={getFieldAuth:()=>({currentUser:{uid:'A'},onAuthStateChanged(fn){authCallback=fn;return ()=>{};}})};
  const entry=await h.ctx.ensure(peer);try {if(change==='link')peer.linkToken='replaced-token';else authCallback({uid:'B'});resolve('012345-abcdef-012345-abcdef');await settleInbox();assert.equal(entry.linkFingerprint,null);}finally{h.ctx.stop(inboxPeer.peerId);}
  }
 });
