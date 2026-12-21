@@ -16,7 +16,7 @@ function fixture(){
  const env={FIREBASE_PROJECT_ID:project,ALLOWED_ORIGINS:origin,OCR_UPSTREAM_KEY:'synthetic-server-only',USER_DAILY_LIMIT:'10',USER_MINUTE_LIMIT:'3',GLOBAL_DAILY_LIMIT:'100',
  QUOTA:{idFromName:n=>n,get:()=>({fetch:async(_url,init)=>{quotas++;const data=JSON.parse(init.body);assert.match(data.subject,/^[a-f0-9]{64}$/);assert.notEqual(data.subject,'synthetic-uid');return new Response(null,{status:quotaStatus});}})}};
  const handler=createHandler({verify,fetcher:async(u,init)=>{
-  forwards++;assert.equal(u,'https://n8n.erlin.do/webhook/asistencia-empleados-ocr');assert.equal(init.redirect,'error');
+  forwards++;assert.equal(u,'https://n8n.erlin.do/webhook/asistencia-empleados-ocr-worker');assert.equal(init.redirect,'error');
   assert.deepEqual(init.headers,{'Content-Type':'application/json','X-API-Key':'synthetic-server-only'});
   assert.deepEqual(JSON.parse(init.body),{imageBase64:'/9j/AAAA'});
   return upstream;

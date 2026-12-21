@@ -1,7 +1,7 @@
 import { decodeProtectedHeader, importX509, jwtVerify } from 'jose';
 
 const GOOGLE_CERTS = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
-const UPSTREAM = 'https://n8n.erlin.do/webhook/asistencia-empleados-ocr';
+const UPSTREAM = 'https://n8n.erlin.do/webhook/asistencia-empleados-ocr-worker';
 const MAX_IMAGE = 2_800_000; // base64 characters, ~2.1 MB decoded
 const MAX_BODY = MAX_IMAGE + 128;
 const MAX_RESPONSE = 128_000;

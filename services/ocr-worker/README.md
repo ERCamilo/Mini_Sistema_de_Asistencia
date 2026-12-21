@@ -5,7 +5,7 @@ Conserva el flujo existente de n8n que devuelve las fichas, sin publicar su clav
 
 ## Aprovisionamiento (antes de fusionar Mini)
 1. Autenticar Wrangler con una cuenta Cloudflare que administre la zona erlin.do.
-2. Rotar la credencial Header Auth del webhook OCR existente en n8n. No reutilizar ni copiar la clave que estaba incrustada en el HTML. Configurar n8n para no conservar ejecuciones con las imágenes/los resultados (éxito, error y manual) y comprobar el comportamiento de sus proveedores.
+2. Preparar un webhook independiente de n8n (`asistencia-empleados-ocr-worker`) con autenticación Header Auth nativa (`X-API-Key`), credencial nueva y sin guardar ejecuciones exitosas, fallidas, manuales ni progreso. No reutilizar ni copiar la clave anterior. Publicar y probar la copia sin desactivar el webhook antiguo hasta completar la migración; comprobar la retención del proveedor.
 3. Desde este directorio:
    - `npm ci`
    - `npm test`
