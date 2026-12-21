@@ -69,7 +69,7 @@ async function main() {
                     window.mockAuth = { currentUser: user, subscribe(fn) { listeners.add(fn); fn(this.currentUser); return () => listeners.delete(fn); } };
                     window.setMockUser = value => { window.mockAuth.currentUser = value ? user : null; for (const fn of [...listeners]) fn(window.mockAuth.currentUser); };
                     window.mockNames = []; window.configs = []; window.NativeRtc = window.RTCPeerConnection;
-                    if (identity === 'mini') { window.mockAuth.onAuthStateChanged = fn => window.mockAuth.subscribe(fn); window.firebase = { app(name) { window.mockNames.push(name); if (name !== 'mini-field') throw new Error('WRONG_AUTH'); return { auth: () => window.mockAuth }; } }; }
+                    if (identity === 'mini') { window.mockAuth.onAuthStateChanged = fn => window.mockAuth.subscribe(fn); window.MiniFirebaseSdk = { getFieldAuth() { window.mockNames.push('mini-field'); return window.mockAuth; } }; }
                     window.RTCPeerConnection = class { constructor(config) { window.configs.push({ policy: config.iceTransportPolicy ?? null, servers: config.iceServers.length, customIdentity: config.iceServers === window.customServers }); this.connectionState = 'new'; } close() { this.connectionState = 'closed'; } };
                 }, { identity });
                 await page.goto(dev.origin); await page.waitForFunction(() => !!window.SaMiniP2P);
@@ -81,7 +81,7 @@ async function main() {
                     const first = await factory.createRtcSession(options); first.close();
                     window.setMockUser(false); const guest = await factory.createRtcSession({ ...options, signaling: signal() }); guest.close();
                     window.setMockUser(true); const again = await factory.createRtcSession({ ...options, signaling: signal() }); again.close();
-                    const namesCorrect = identity === 'sa' ? !window.firebase : window.mockNames.every(name => name === 'mini-field');
+                    const namesCorrect = identity === 'sa' ? !window.MiniFirebaseSdk : window.mockNames.every(name => name === 'mini-field');
                     const active = !!window.privateTurnTest?.active; window.privateTurnTest?.dispose();
                     let controlledRelayStats = null;
                     if (mode !== 'disabled') {

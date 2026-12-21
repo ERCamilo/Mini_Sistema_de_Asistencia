@@ -53,21 +53,16 @@ interface FirebaseLinkConfig {
 }
 interface FirebaseLinkSdkAuth {
     currentUser: FirebaseLinkUser | null;
-    onAuthStateChanged(callback: (user: FirebaseLinkUser | null) => void): () => void;
-    setPersistence(mode: string): Promise<void>;
-    signInWithPopup(provider: unknown): Promise<unknown>;
-    signOut(): Promise<void>;
-    useEmulator(url: string): void;
 }
 interface FirebaseLinkSdk {
-    initializeApp(config: FirebaseLinkConfig['firebase'], name: string): {
-        auth(): FirebaseLinkSdkAuth;
-    };
-    auth: {
-        GoogleAuthProvider: new () => {
-            setCustomParameters(params: Record<string, string>): void;
-        };
-    };
+    initializeApp(config: FirebaseLinkConfig['firebase'], name: string): object;
+    getAuth(app: object): FirebaseLinkSdkAuth;
+    prepareLocalPersistence(auth: FirebaseLinkSdkAuth): Promise<void>;
+    connectAuthEmulator(auth: FirebaseLinkSdkAuth, url: string): void;
+    onAuthStateChanged(auth: FirebaseLinkSdkAuth, callback: (user: FirebaseLinkUser | null) => void): () => void;
+    signInWithPopup(auth: FirebaseLinkSdkAuth, provider: unknown): Promise<unknown>;
+    signOut(auth: FirebaseLinkSdkAuth): Promise<void>;
+    GoogleAuthProvider: new () => { setCustomParameters(params: Record<string, string>): void };
 }
 (function exposeFirebaseLink(root: any, factory: (root: FirebaseLinkRoot) => unknown) {
     const api = factory(root);
@@ -268,16 +263,16 @@ interface FirebaseLinkSdk {
         return { state, preview, confirm, cancel, login, logout, subscribe: (fn: (s: FirebaseLinkState) => void) => { listeners.add(fn); fn(state()); return () => listeners.delete(fn); }, dispose: () => { epoch++; code = ''; unsubscribe(); listeners.clear(); } };
     }
     function createBrowserAuth(sdk: FirebaseLinkSdk, config: FirebaseLinkConfig): FirebaseLinkAuth {
-        const auth = sdk.initializeApp(config.firebase, 'mini-field').auth();
+        const auth = sdk.getAuth(sdk.initializeApp(config.firebase, 'mini-field'));
         if (config.emulator)
-            auth.useEmulator(config.emulator);
+            sdk.connectAuthEmulator(auth, config.emulator);
         type PersistenceResult = { ok: true } | { ok: false; error: unknown };
         const preparePersistence = (): Promise<PersistenceResult> =>
-            auth.setPersistence('local').then(() => ({ ok: true }), error => ({ ok: false, error }));
+            sdk.prepareLocalPersistence(auth).then(() => ({ ok: true }), error => ({ ok: false, error }));
         let ready: Promise<PersistenceResult> | null = preparePersistence();
         return {
             getUser: () => auth.currentUser,
-            subscribe: fn => auth.onAuthStateChanged(fn),
+            subscribe: fn => sdk.onAuthStateChanged(auth, fn),
             login: async () => {
                 const attempt = ready ?? (ready = preparePersistence());
                 const result = await attempt;
@@ -285,11 +280,11 @@ interface FirebaseLinkSdk {
                     if (ready === attempt) ready = null;
                     throw result.error;
                 }
-                const provider = new sdk.auth.GoogleAuthProvider();
+                const provider = new sdk.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
-                return auth.signInWithPopup(provider);
+                return sdk.signInWithPopup(auth, provider);
             },
-            logout: () => auth.signOut()
+            logout: () => sdk.signOut(auth)
         };
     }
     function mount(options: {

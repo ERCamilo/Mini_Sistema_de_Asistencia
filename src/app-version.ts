@@ -17,8 +17,9 @@ interface AppVersionPolicy {
   if (root) root.MiniAppVersion = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   // BEGIN VERSION POLICY
-  const APP_VERSION = '2.24.1';
+  const APP_VERSION = '2.24.2';
   const CHANGELOG: AppRelease[] = [
+    { version: '2.24.2', date: '2026-12-17', title: 'Acceso con Google más ligero', items: ['Mini utiliza los componentes modulares de Firebase para el acceso con Google y mantiene tus sesiones y registros locales.', 'La importación de fotos de empleados utiliza una conexión protegida y requiere iniciar sesión; puedes seguir agregando empleados manualmente.'] },
     { version: '2.24.1', date: '2026-12-17', title: 'Inicio de sesión con Google actualizado', items: ['Actualizamos el componente de acceso con Google para incorporar las correcciones recientes de Firebase.', 'Si falla temporalmente la preparación de la sesión local, puedes volver a intentar el acceso sin perder tus registros.'] },
     { version: '2.24.0', date: '2026-12-17', title: 'Tu cuenta y tus obras en la cabecera', items: ['La cabecera muestra tu foto de Google, permite elegir entre obras autorizadas y reúne avisos de personal y asistencia disponibles.', 'La nube permite abrir Conexiones desde las demás pantallas.'] },
     { version: '2.23.0', date: '2026-12-16', title: 'Nueva cabecera de Asistencia', items: ['Consulta la obra, los avisos y tu cuenta desde la cabecera. La nube y el acceso a Conexiones también están disponibles en modo local.'] },

@@ -31,7 +31,7 @@ if(type==='sa'){await page.waitForFunction(()=>window.App?.state?.employees?.len
 else{await page.waitForFunction(()=>window.employeeRepository);if(await page.locator('#mini-welcome-name').isVisible()){await page.locator('#mini-welcome-name').fill(name);await page.locator('.mini-welcome-submit').click();}await page.evaluate(()=>{document.querySelectorAll('.modal.active').forEach(n=>closeModal(n.id));window.GuidedTour?.stop();switchView('attendance');});await page.locator('#btn-attendance-link').click();}
 assert.equal(await page.locator('.mini-p2p-shell,.sa-p2p-shell').filter({visible:true}).count(),1);
 await page.locator('[data-connection-account-open]').click();const google=page.locator(type==='sa'?'#sa-field-login':'#firebase-link-login');await google.waitFor({state:'visible'});assert.equal(await google.innerText(),'Iniciar sesión con Google');assert.ok((await google.boundingBox()).height>=44);await page.waitForFunction(type=>document.querySelector(type==='sa'?'#sa-field-login img':'#firebase-link-login img')?.naturalWidth>0,type);await page.screenshot({path:path.join(logs,type+'-classic-google-account.png')});
-await page.evaluate(async({type,token,name})=>{const result=await firebase.app(type==='sa'?'sa-field-only':'mini-field').auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token));await result.user.updateProfile({displayName:'Responsable '+name});await result.user.getIdToken(true);},{type,token:jwt(name),name});return {page,context};}
+await page.evaluate(async({type,token,name})=>{const result=await (type==='sa'?firebase.app('sa-field-only').auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token)):MiniFirebaseSdk.signInWithCredential(MiniFirebaseSdk.getFieldAuth(),MiniFirebaseSdk.GoogleAuthProvider.credential(token)));await (type==='sa'?result.user.updateProfile({displayName:'Responsable '+name}):MiniFirebaseSdk.updateProfile(result.user,{displayName:'Responsable '+name}));await result.user.getIdToken(true);},{type,token:jwt(name),name});return {page,context};}
 
 async function idle(page){
  await page.evaluate(()=>window.miniCloudFieldView?.whenIdle());
@@ -93,7 +93,7 @@ async function members(page){
  await page.waitForFunction(()=>!document.getElementById('cloud-members-refresh').disabled);
 }
 const devices=await Promise.all(minis.map(async mini=>await mini.page.evaluate(async()=>{
- const uid=firebase.app('mini-field').auth().currentUser.uid,bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid));
+ const uid=MiniFirebaseSdk.getFieldAuth().currentUser.uid,bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid));
  return 'cloud-'+[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,20)+'-'+localStorage.getItem('mini-cloud-device-v1');
 })));
 await members(minis[0].page);assert.equal(await minis[0].page.locator('#cloud-members-target option').count(),1);

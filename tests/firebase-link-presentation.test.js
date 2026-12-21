@@ -40,7 +40,7 @@ function mount(root, document) {
     };
     return root.MiniFirebaseLink.mount({
         document,
-        sdk: { initializeApp: () => ({ auth: () => auth }), auth: { GoogleAuthProvider: class {} } },
+        sdk: { initializeApp: () => ({}), getAuth: () => auth, prepareLocalPersistence: a => a.setPersistence(), onAuthStateChanged: (a,fn) => a.onAuthStateChanged(fn), GoogleAuthProvider: class {} },
         config: {
             firebase: { apiKey: 'fixture', authDomain: 'fixture.example.test', projectId: 'fixture', appId: 'fixture' },
             endpoint: 'https://gateway.example.test'

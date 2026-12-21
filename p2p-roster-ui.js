@@ -2159,7 +2159,7 @@
   function watchMiniBackupAccount() {
     if (miniBackupAccountWatch) return;
     let auth = null;
-    try { auth = root.firebase?.app('mini-field').auth() || null; }
+    try { auth = root.MiniFirebaseSdk?.getFieldAuth() || null; }
     catch (_) { /* An unavailable Google SDK must not prevent guest P2P. */ }
     miniBackupAccountWatch = root.MiniPeerAvailability.watchAccount(auth, epoch => {
       miniBackupIntents?.invalidateAll();

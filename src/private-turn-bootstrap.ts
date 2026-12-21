@@ -71,7 +71,7 @@ interface PrivateTurnBootstrapRoot {
     crypto?: { getRandomValues(value: Uint8Array): Uint8Array };
     SaMiniP2P?: PrivateTurnBootstrapCore;
     PrivateTurn?: { createProvider(options: PrivateTurnOptions): { getConfiguration(observer?: PrivateTurnObserver): Promise<PrivateTurnConfiguration | null>; getLeaseRemainingMs?(): number; invalidate(): void } };
-    firebase?: { app(name: string): { auth(): PrivateTurnBootstrapAuth } };
+    MiniFirebaseSdk?: { getFieldAuth(): PrivateTurnBootstrapAuth };
     fetch?: typeof fetch;
 }
 (function exposePrivateTurnBootstrap(root: any, factory: (root: PrivateTurnBootstrapRoot) => unknown) {
@@ -376,7 +376,7 @@ interface PrivateTurnBootstrapRoot {
             catch { return fail('TURN_BOOTSTRAP_STALE'); }
         }
         function miniAuth(): PrivateTurnBootstrapAuth | null {
-            try { return root.firebase?.app('mini-field').auth() || null; } catch { return null; }
+            try { return root.MiniFirebaseSdk?.getFieldAuth() || null; } catch { return null; }
         }
         async function resolveAuth(): Promise<PrivateTurnBootstrapAuth | null> {
             if (identity === 'mini') return miniAuth();
