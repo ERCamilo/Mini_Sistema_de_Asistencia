@@ -59,6 +59,8 @@ declare const MiniCloudField: {
         deviceId?: () => string;
         openModal?: () => void | Promise<void>;
         notice?: (message: string) => void;
+        audit?: (uid: string, projectIds: string[], send: (project: string, events: MiniAuditEvent[]) => Promise<unknown>) =>
+            Promise<{ accepted: number; pending: number; failed: boolean }>;
     }
 
     interface MountOptions {
@@ -137,6 +139,8 @@ declare const MiniCloudField: {
                 if (bodyHash) body.body_hash = bodyHash;
                 return request('submit_attendance', body, signal);
             },
+            appendAuditEvents: (saProjectId: string, events: MiniAuditEvent[], signal?: AbortSignal) =>
+                request('append_audit_events', { sa_project_id: saProjectId, events }, signal),
             listSubmissions: (saProjectId: string, desde?: string | null, hasta?: string | null, signal?: AbortSignal) => {
                 const body: Record<string, unknown> = { sa_project_id: saProjectId };
                 if (desde) body.desde = desde;
@@ -342,6 +346,7 @@ declare const MiniCloudField: {
         if (!panel) return null;
 
         const statusEl = d.getElementById('supabase-mini-status');
+        const auditStatus = d.getElementById('supabase-mini-audit-status');
         const loginBtn = d.getElementById('supabase-mini-login') as HTMLButtonElement | null;
         const workBlock = d.getElementById('supabase-mini-work');
         const projectSelect = d.getElementById('supabase-mini-project') as HTMLSelectElement | null;
@@ -379,6 +384,9 @@ declare const MiniCloudField: {
         let batch: BatchItem[] = [];
         let batchScope = '';
         let sending: AbortController | undefined;
+        let auditRunning = false;
+        let auditRequested = false;
+        let auditRetryAt = 0;
         const dayPicker = dateInput && MiniAttendanceDays.mount({
             document: d, input: dateInput, prefix: 'supabase-mini', changed: resetBatch
         });
@@ -396,6 +404,51 @@ declare const MiniCloudField: {
                 return token;
             }
         });
+
+        // A different channel from attendance submissions. An older server or
+        // expired authorization keeps the audit queue without failing the usual send.
+        async function syncAudit(force = false) {
+            const actor = options.hooks.user();
+            if (!options.hooks.audit || !actor || actor.uid !== currentUid || offline() ||
+                !projects.length || (!force && Date.now() < auditRetryAt)) return;
+            if (auditRunning) { auditRequested = true; return; }
+            const uid = actor.uid;
+            const expected = revision;
+            auditRunning = true;
+            const auditClient = createClient({
+                endpoint: options.endpoint || DEFAULT_ENDPOINT,
+                fetchImpl: options.fetchImpl,
+                getIdToken: async () => {
+                    if (options.hooks.user()?.uid !== uid) throw createApiError('AUTH_CHANGED');
+                    const token = await actor.getIdToken();
+                    if (!token || options.hooks.user()?.uid !== uid) throw createApiError('AUTH_CHANGED');
+                    return token;
+                }
+            });
+            try {
+                const result = await options.hooks.audit(uid, projects.map(project => project.saProjectId), async (project, events) => {
+                    if (options.hooks.user()?.uid !== uid) throw createApiError('AUTH_CHANGED');
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 20000);
+                    try { return await auditClient.appendAuditEvents(project, events, controller.signal); }
+                    finally { clearTimeout(timer); }
+                });
+                auditRetryAt = result.failed ? Date.now() + 5 * 60_000 : 0;
+                if (auditStatus && expected === revision && options.hooks.user()?.uid === uid) {
+                    auditStatus.textContent = result.pending ? 'Historial: ' + result.pending + ' cambio(s) pendiente(s) de enviar.' : '';
+                }
+            } catch {
+                auditRetryAt = Date.now() + 5 * 60_000;
+                if (auditStatus && expected === revision && options.hooks.user()?.uid === uid)
+                    auditStatus.textContent = 'El historial sigue en Mini. Reintenta al actualizar la conexión.';
+            } finally {
+                auditRunning = false;
+                if (auditRequested) {
+                    auditRequested = false;
+                    void syncAudit();
+                }
+            }
+        }
 
         function setStatus(message: string) {
             if (statusEl) {
@@ -621,6 +674,7 @@ declare const MiniCloudField: {
             if (extractInviteCode(inviteInput?.value || '')) {
                 await previewPendingInvite();
             }
+            void syncAudit(true);
         }
 
         async function requestInvite() {
@@ -827,6 +881,7 @@ declare const MiniCloudField: {
                     sending = undefined;
                 }
             }, message => { if (summary) summary.textContent = message; });
+            void syncAudit(true);
         }
 
         let scanStream: MediaStream | null = null;
@@ -920,6 +975,8 @@ declare const MiniCloudField: {
                 if (nextUid !== currentUid) {
                     revision++;
                     currentUid = nextUid;
+                    auditRetryAt = 0;
+                    if (auditStatus) auditStatus.textContent = '';
                     projects = [];
                     resetBatch();
                     renderProjects();
@@ -936,6 +993,10 @@ declare const MiniCloudField: {
             });
         }
 
+        if (options.hooks.audit) d.defaultView?.addEventListener('online', () => {
+            if (projects.length) void syncAudit(true);
+            else if (options.hooks.user()) void refresh();
+        });
         panel.hidden = false;
         currentUid = options.hooks.user()?.uid || null;
         renderProjects();
@@ -950,7 +1011,7 @@ declare const MiniCloudField: {
                 : 'Inicia sesión con Google para sincronizar tu obra.');
         }
 
-        return { refresh, pullRoster, previewAttendance, sendAttendance, requestInvite, client };
+        return { refresh, pullRoster, previewAttendance, sendAttendance, requestInvite, syncAudit, client };
     }
 
     return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, sanitizeRosterForReview, createClient, prepareBatch, reuseSubmission, sendBatch, mount };

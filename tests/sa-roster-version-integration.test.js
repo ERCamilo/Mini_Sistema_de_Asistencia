@@ -405,7 +405,9 @@ test('canceling deletion retains markers; confirmed deletion clears a cached gua
   const start = html.indexOf('window.clearAllData =');
   const end = html.indexOf('// --- COPIAR AL PORTAPAPELES', start);
   let confirm = false;
+  let auditCleared = 0;
   Object.assign(h.sandbox, {
+    clearTimeout() {}, miniAuditTimer: null, miniAuditLocal: {clear() { auditCleared++; }}, miniAuditBackend: null,
     showConfirm: async () => confirm, attendanceRepository: { clearAll() {} },
     attendanceCoordinator: null, fieldRequestsRepository: null,
     workContextManager: null, bulkSelection: null, attendanceStorage: {...h.storage,current:()=>h.storage},
@@ -418,6 +420,8 @@ test('canceling deletion retains markers; confirmed deletion clears a cached gua
   vm.runInContext(html.slice(start, end), h.sandbox);
   h.sandbox.clearAllData(); await new Promise(r => setImmediate(r));
   assert.equal(cached.classifyIncoming(roster).outcome, 'equal');
+  assert.equal(auditCleared, 0);
   confirm = true; h.sandbox.clearAllData(); await new Promise(r => setImmediate(r));
   assert.equal(cached.classifyIncoming(roster).outcome, 'first');
+  assert.equal(auditCleared, 1);
 });

@@ -91,6 +91,7 @@
                     body.body_hash = bodyHash;
                 return request('submit_attendance', body, signal);
             },
+            appendAuditEvents: (saProjectId, events, signal) => request('append_audit_events', { sa_project_id: saProjectId, events }, signal),
             listSubmissions: (saProjectId, desde, hasta, signal) => {
                 const body = { sa_project_id: saProjectId };
                 if (desde)
@@ -297,12 +298,13 @@
         }
     }
     function mount(options) {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         const d = options.document;
         const panel = d.getElementById('supabase-mini-panel');
         if (!panel)
             return null;
         const statusEl = d.getElementById('supabase-mini-status');
+        const auditStatus = d.getElementById('supabase-mini-audit-status');
         const loginBtn = d.getElementById('supabase-mini-login');
         const workBlock = d.getElementById('supabase-mini-work');
         const projectSelect = d.getElementById('supabase-mini-project');
@@ -338,6 +340,9 @@
         let batch = [];
         let batchScope = '';
         let sending;
+        let auditRunning = false;
+        let auditRequested = false;
+        let auditRetryAt = 0;
         const dayPicker = dateInput && MiniAttendanceDays.mount({
             document: d, input: dateInput, prefix: 'supabase-mini', changed: resetBatch
         });
@@ -357,6 +362,66 @@
                 return token;
             }
         });
+        // A different channel from attendance submissions. An older server or
+        // expired authorization keeps the audit queue without failing the usual send.
+        async function syncAudit(force = false) {
+            var _a, _b;
+            const actor = options.hooks.user();
+            if (!options.hooks.audit || !actor || actor.uid !== currentUid || offline() ||
+                !projects.length || (!force && Date.now() < auditRetryAt))
+                return;
+            if (auditRunning) {
+                auditRequested = true;
+                return;
+            }
+            const uid = actor.uid;
+            const expected = revision;
+            auditRunning = true;
+            const auditClient = createClient({
+                endpoint: options.endpoint || DEFAULT_ENDPOINT,
+                fetchImpl: options.fetchImpl,
+                getIdToken: async () => {
+                    var _a, _b;
+                    if (((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid) !== uid)
+                        throw createApiError('AUTH_CHANGED');
+                    const token = await actor.getIdToken();
+                    if (!token || ((_b = options.hooks.user()) === null || _b === void 0 ? void 0 : _b.uid) !== uid)
+                        throw createApiError('AUTH_CHANGED');
+                    return token;
+                }
+            });
+            try {
+                const result = await options.hooks.audit(uid, projects.map(project => project.saProjectId), async (project, events) => {
+                    var _a;
+                    if (((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid) !== uid)
+                        throw createApiError('AUTH_CHANGED');
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 20000);
+                    try {
+                        return await auditClient.appendAuditEvents(project, events, controller.signal);
+                    }
+                    finally {
+                        clearTimeout(timer);
+                    }
+                });
+                auditRetryAt = result.failed ? Date.now() + 5 * 60000 : 0;
+                if (auditStatus && expected === revision && ((_a = options.hooks.user()) === null || _a === void 0 ? void 0 : _a.uid) === uid) {
+                    auditStatus.textContent = result.pending ? 'Historial: ' + result.pending + ' cambio(s) pendiente(s) de enviar.' : '';
+                }
+            }
+            catch {
+                auditRetryAt = Date.now() + 5 * 60000;
+                if (auditStatus && expected === revision && ((_b = options.hooks.user()) === null || _b === void 0 ? void 0 : _b.uid) === uid)
+                    auditStatus.textContent = 'El historial sigue en Mini. Reintenta al actualizar la conexión.';
+            }
+            finally {
+                auditRunning = false;
+                if (auditRequested) {
+                    auditRequested = false;
+                    void syncAudit();
+                }
+            }
+        }
         function setStatus(message) {
             if (statusEl) {
                 delete statusEl.dataset.offline;
@@ -605,6 +670,7 @@
             if (extractInviteCode((inviteInput === null || inviteInput === void 0 ? void 0 : inviteInput.value) || '')) {
                 await previewPendingInvite();
             }
+            void syncAudit(true);
         }
         async function requestInvite() {
             const code = extractInviteCode((inviteInput === null || inviteInput === void 0 ? void 0 : inviteInput.value) || '');
@@ -832,6 +898,7 @@
                 }
             }, message => { if (summary)
                 summary.textContent = message; });
+            void syncAudit(true);
         }
         let scanStream = null;
         let scanTimer = null;
@@ -930,6 +997,9 @@
                 if (nextUid !== currentUid) {
                     revision++;
                     currentUid = nextUid;
+                    auditRetryAt = 0;
+                    if (auditStatus)
+                        auditStatus.textContent = '';
                     projects = [];
                     resetBatch();
                     renderProjects();
@@ -948,8 +1018,15 @@
                 }
             });
         }
+        if (options.hooks.audit)
+            (_c = d.defaultView) === null || _c === void 0 ? void 0 : _c.addEventListener('online', () => {
+                if (projects.length)
+                    void syncAudit(true);
+                else if (options.hooks.user())
+                    void refresh();
+            });
         panel.hidden = false;
-        currentUid = ((_c = options.hooks.user()) === null || _c === void 0 ? void 0 : _c.uid) || null;
+        currentUid = ((_d = options.hooks.user()) === null || _d === void 0 ? void 0 : _d.uid) || null;
         renderProjects();
         if (urlInvite && typeof options.hooks.openModal === 'function') {
             setTimeout(() => { var _a, _b; (_b = (_a = options.hooks).openModal) === null || _b === void 0 ? void 0 : _b.call(_a); }, 150);
@@ -962,7 +1039,7 @@
                 ? 'Tienes una invitación lista. Inicia sesión con Google arriba para unirte a la obra.'
                 : 'Inicia sesión con Google para sincronizar tu obra.');
         }
-        return { refresh, pullRoster, previewAttendance, sendAttendance, requestInvite, client };
+        return { refresh, pullRoster, previewAttendance, sendAttendance, requestInvite, syncAudit, client };
     }
     return { DEFAULT_ENDPOINT, DEFAULT_ACCESS_ENDPOINT, extractInviteCode, sanitizeRosterForReview, createClient, prepareBatch, reuseSubmission, sendBatch, mount };
 });
