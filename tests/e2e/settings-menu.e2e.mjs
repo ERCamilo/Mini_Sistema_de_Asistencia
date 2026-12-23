@@ -63,11 +63,21 @@ test('installed settings remain usable after a service-worker-backed offline rel
     await page.waitForFunction(() => typeof attendanceRepository !== 'undefined' && localDbReady);
 
     await context.setOffline(true);
-    const response = await page.reload({ waitUntil: 'networkidle' });
-    assert.ok(response, 'offline reload returns a navigation response');
+    await page.waitForFunction(() => navigator.onLine === false);
+    // Observe the real offline navigation independently of Playwright's reload
+    // promise, which returned null or ERR_ABORTED in the CI browser.
+    // Require the native navigation and fresh document explicitly.
+    // Don't use networkidle offline:
+    // unrelated failed requests must not gate the new document's readiness.
+    await page.evaluate(() => { window.__settingsBeforeOfflineReload = true; });
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url() === base && r.request().isNavigationRequest()),
+      page.evaluate(() => { setTimeout(() => location.reload(), 0); }),
+    ]);
     assert.equal(response.status(), 200, 'the installed shell is available offline');
     assert.equal(response.fromServiceWorker(), true, 'reload comes from the native worker, not the HTTP cache');
-    await page.waitForFunction(() => typeof attendanceRepository !== 'undefined' && localDbReady);
+    await page.waitForFunction(() => !window.__settingsBeforeOfflineReload &&
+      navigator.onLine === false && typeof attendanceRepository !== 'undefined' && localDbReady);
     await page.click('#nav-more');
     assert.equal(await page.isVisible('#more-view'), true);
     assert.equal(await page.locator('[data-settings-category]').count(), 7);
