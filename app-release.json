@@ -1,6 +1,15 @@
 {
-  "version": "2.24.1",
+  "version": "2.25.0",
   "changelog": [
+    {
+      "version": "2.25.0",
+      "date": "2026-12-23",
+      "title": "Historial de cambios de asistencia",
+      "items": [
+        "Mini registra quién agregó, modificó o quitó una marca, la fecha y las horas anteriores y nuevas.",
+        "Si trabajas sin internet, conserva los cambios en el dispositivo y reintenta enviarlos a Revisiones sin alterar el envío habitual."
+      ]
+    },
     {
       "version": "2.24.1",
       "date": "2026-12-17",

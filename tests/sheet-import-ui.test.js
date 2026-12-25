@@ -16,7 +16,7 @@ test('sheet import: script loaded, precached, reachable from Ajustes', () => {
 test('sheet import: writes through the attendance repository and can be undone', () => {
   const block = html.slice(html.indexOf('// --- IMPORTAR PLANILLA DE DÍAS ---'), html.indexOf('// --- END IMPORTAR PLANILLA ---'));
   assert.ok(block.length > 0);
-  assert.match(block, /applySheetImport\(st\.plan, \[\.\.\.st\.included\], attendanceRepository\)/);
+  assert.match(block, /applySheetImport\(st\.plan, \[\.\.\.st\.included\], localAttendanceRepository\)/);
   assert.match(block, /recordImport\(\{\s*source: 'sheet'/);
   assert.match(block, /snapshotBefore = \{ users: employeeRepository\.getAll\(\), attendance: attendanceRepository\.getAll\(\) \}/);
   assert.match(block, /catch \(error\)/, 'a failed import is reported, never silent');

@@ -3809,6 +3809,7 @@
                             <button type="button" id="supabase-mini-refresh" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;border-radius:8px;">Actualizar</button>
                         </div>
                         <p id="supabase-mini-status" class="firebase-link-status" aria-live="polite" style="margin:0;"></p>
+                        <small id="supabase-mini-audit-status" role="status"></small>
                         <button type="button" id="supabase-mini-login" class="btn-full btn-primary" hidden>Iniciar sesión con Google</button>
                         <div id="supabase-mini-work" hidden style="display:flex;flex-direction:column;gap:8px;">
                             <label for="supabase-mini-project" style="font-size:0.85rem;">Obra en Revisiones</label>
@@ -3882,6 +3883,7 @@
           review:async (roster,valid)=>{await window.reviewFirebaseRoster(roster,valid);},
           applied:projectId=>window.MiniP2PRosterVersions?.getGuard().getLastApplied(projectId)||null,
           deviceId:()=>MiniCloudField.getDeviceIdentity(localStorage).deviceId,
+          audit:(uid,projectIds,send)=>window.flushMiniAudit?.(uid,projectIds,send) || Promise.resolve({accepted:0,pending:0,failed:false}),
           build:async(projectId,rosterVersion,workDate,deviceId)=>{
             const user=cloudAuth.currentUser;
             const employees=employeeRepository.getAll().filter(e=>!e.saProjectId||e.saProjectId===projectId);
@@ -3982,6 +3984,7 @@
     <script src="./employee-repository.js"></script>
     <script src="./mini-data.js"></script>
     <script src="./attendance-repository.js"></script>
+    <script src="./mini-attendance-audit.js"></script>
     <script src="./attendance-coordinator.js"></script>
     <script src="./attendance-export.js"></script>
     <script src="./import-history-repository.js"></script>
@@ -4061,8 +4064,48 @@
                 if (currentView === 'reports') reportPreview?.refresh();
             }
         });
-        const attendanceCoordinator = window.AttendanceCoordinator.createAttendanceCoordinator({
+        let miniAuditBackend = null;
+        let miniAuditTimer = null;
+        const miniAuditLocal = window.MiniAttendanceAudit.createLocalQueue(localStorage);
+        function miniAuditUser() {
+            try { return firebase.app('mini-field').auth().currentUser; } catch (_) { return null; }
+        }
+        const localAttendanceRepository = window.MiniAttendanceAudit.wrapRepository({
             repository: attendanceRepository,
+            getEmployee: id => employeeRepository.getById(id),
+            getActor: miniAuditUser,
+            getDevice: () => {
+                try {
+                    const identity = MiniCloudField.getDeviceIdentity(localStorage);
+                    return { id: identity.deviceId, alias: identity.deviceName };
+                } catch (_) { return { id: null, alias: null }; }
+            },
+            getStorage: () => attendanceStorage.current(),
+            localQueue: miniAuditLocal
+        });
+        async function listMiniAudit() {
+            const dayStore = attendanceStorage.current();
+            await dayStore.retry?.();
+            const items = miniAuditLocal.list();
+            if (miniAuditBackend) items.push(...await window.MiniData.listAuditEvents(miniAuditBackend));
+            return [...new Map(items.map(item => [item.event.eventId, item])).values()]
+                .sort((a,b) => a.event.occurredAt.localeCompare(b.event.occurredAt));
+        }
+        async function removeMiniAudit(ids) {
+            if (miniAuditBackend) await window.MiniData.removeAuditEvents(miniAuditBackend, ids);
+            miniAuditLocal.remove(ids);
+        }
+        window.flushMiniAudit = (uid,projectIds,send) => window.MiniAttendanceAudit.flush({
+            uid, projectIds, send,
+            currentUid: () => miniAuditUser()?.uid || null,
+            list: listMiniAudit, remove: removeMiniAudit
+        });
+        function scheduleMiniAudit() {
+            clearTimeout(miniAuditTimer);
+            miniAuditTimer = setTimeout(() => { void window.miniSupabaseSyncView?.syncAudit(); }, 1500);
+        }
+        const attendanceCoordinator = window.AttendanceCoordinator.createAttendanceCoordinator({
+            repository: localAttendanceRepository,
             storage: localStorage
         });
         const importHistoryRepository = window.ImportHistoryRepository.createImportHistoryRepository({
@@ -4796,9 +4839,10 @@
             }
             let result;
             try {
-                result = window.SheetImport.applySheetImport(st.plan, [...st.included], attendanceRepository);
+                result = window.SheetImport.applySheetImport(st.plan, [...st.included], localAttendanceRepository);
             } catch (error) {
                 console.error('No se pudo importar la planilla.', error);
+                scheduleMiniAudit();
                 attendanceData = attendanceRepository.getAll();
                 saveData({ quiet: true });
                 if (typeof updateUndoImportButton === 'function') updateUndoImportButton();
@@ -4814,6 +4858,7 @@
             if (typeof updateUndoImportButton === 'function') updateUndoImportButton();
             sheetImportState = null;
             closeModal('modal-sheet-import');
+            scheduleMiniAudit();
             showToast('Planilla importada: ' + result.set + ' días cargados' + (result.cleared ? ', ' + result.cleared + ' borrados' : '') + ' en ' + result.employees + ' empleados ✅');
         };
         // --- END IMPORTAR PLANILLA ---
@@ -5023,6 +5068,7 @@
             if (!window.indexedDB) return;
             try {
                 const backend = await window.MiniData.openIdbBackend(window.indexedDB);
+                miniAuditBackend = backend;
                 if (!window.MiniData.isEnabled(localStorage)) {
                     const rolledBack = await rollbackToV1(backend);
                     if (rolledBack) return;
@@ -5129,6 +5175,7 @@
             maybePromptStorageHelp();
             watchFirstRunTutorial();
             renderStorageMode();
+            scheduleMiniAudit();
         }
 
         // --- SISTEMA DE TEMAS ---
@@ -5379,6 +5426,7 @@
             lastActionTime = now.toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit', hour12: true });
 
             saveData();
+            scheduleMiniAudit();
             return true;
         }
 
@@ -8843,7 +8891,7 @@
 
         // --- BORRAR TODOS LOS DATOS (RESET DE FÁBRICA) ---
         window.clearAllData = () => {
-            showConfirm('¿Estás seguro de que deseas borrar TODOS los datos? Se eliminarán permanentemente todos los empleados, asistencias, solicitudes y plantillas personalizadas. Esta acción no se puede deshacer.', {
+            showConfirm('¿Estás seguro de que deseas borrar TODOS los datos? Se eliminarán permanentemente todos los empleados, asistencias, solicitudes, plantillas personalizadas e historial local pendiente. Esta acción no se puede deshacer.', {
                 title: 'Borrar todos los datos',
                 confirmText: 'Sí, borrar todo',
                 danger: true
@@ -8852,6 +8900,8 @@
 
                 // Mark per-day deletion before any asynchronous persistence can be interrupted.
                 attendanceStorage.current().reset?.();
+                clearTimeout(miniAuditTimer);
+                miniAuditLocal.clear();
                 // 1. Limpiar repositorios y persistencia desacoplada
                 if (employeeRepository && typeof employeeRepository.clearAll === 'function') {
                     employeeRepository.clearAll();
@@ -8890,6 +8940,16 @@
                 localDb.prepareReset(captureDbSnapshot());
                 saveData();
                 await Promise.all([localDbWriteQueue, attendanceStorage.current().flush?.()]);
+
+                try {
+                    if (miniAuditBackend) {
+                        const all = await window.MiniData.listAuditEvents(miniAuditBackend);
+                        await window.MiniData.removeAuditEvents(miniAuditBackend, all.map(item => item.event.eventId));
+                    }
+                } catch (error) {
+                    console.warn('No se pudo borrar el historial local pendiente.', error);
+                    showToast('Falta borrar el historial local pendiente. Reintenta el borrado.');
+                }
 
                 // 5. Re-renderizar la interfaz limpia
                 renderList();

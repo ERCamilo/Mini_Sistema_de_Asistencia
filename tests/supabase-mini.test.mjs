@@ -243,3 +243,22 @@ test('una respuesta de otro envío queda pendiente', async () => {
     await MiniSupabaseSync.sendBatch(batch, async () => ({submissionId:'otra'}));
     assert.equal(batch[0].state, 'failed');
 });
+
+test('appendAuditEvents usa mini-api y conserva ids y alcance exactos', async () => {
+    let posted;
+    const client = MiniSupabaseSync.createClient({
+        endpoint: 'https://example.supabase.co/functions/v1/mini-api',
+        getIdToken: async () => 'actor-A-token',
+        fetchImpl: async (url, init) => {
+            posted = { url, body: JSON.parse(init.body), bearer: init.headers.Authorization };
+            return { ok: true, json: async () => ({ ok: true, data: { accepted: ['event-1'] } }) };
+        }
+    });
+    const events = [{ schemaVersion:1,eventId:'event-1',source:'mini',eventType:'attendance.edit',
+        projectId:'PRJ-1',employeeId:'EMP-1',date:'2026-12-21',occurredAt:'2026-12-23T09:00:00.000Z',
+        actor:{uid:'actor-A',name:'Ana'},device:{id:'device-1',alias:'Mini A'},
+        before:{status:'present',totalHours:8},after:{status:'present',totalHours:5.5} }];
+    assert.deepEqual(await client.appendAuditEvents('PRJ-1',events),{accepted:['event-1']});
+    assert.deepEqual(posted,{url:'https://example.supabase.co/functions/v1/mini-api',bearer:'Bearer actor-A-token',
+        body:{action:'append_audit_events',sa_project_id:'PRJ-1',events}});
+});

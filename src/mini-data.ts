@@ -12,11 +12,13 @@ interface MiniDataBatch {
   puts: Array<{ date: string; records: Record<string, unknown> }>;
   deletes: string[];
   meta?: Record<string, unknown>;
+  deleteMeta?: string[];
 }
 
 interface MiniDataBackend {
   readAll(): Promise<{ days: MiniDataDays; meta: Record<string, any> }>;
   write(batch: MiniDataBatch): Promise<void>;
+  readAudit?(): Promise<MiniAuditQueuedEvent[]>;
 }
 
 interface MiniDataKeyValue {
@@ -41,6 +43,7 @@ type MiniDataMigrationResult =
   const DB_VERSION = 1;
   const DAYS_STORE = 'attendanceDays';
   const META_STORE = 'meta';
+  const AUDIT_PREFIX = 'mini-audit-event-v1:';
   const FLAG_KEY = 'miniDataV2';
   const RESET_KEY = 'mini-attendance-reset-pending-v1';
   const ATTENDANCE_KEY = 'attendance';
@@ -74,10 +77,14 @@ type MiniDataMigrationResult =
       async readAll() {
         return { days: Object.fromEntries([...days].map(([d, r]) => [d, structuredClone(r)])), meta: Object.fromEntries([...meta].map(([k, v]) => [k, structuredClone(v)])) };
       },
+      async readAudit() {
+        return [...meta].filter(([key]) => key.startsWith(AUDIT_PREFIX)).map(([, value]) => structuredClone(value) as MiniAuditQueuedEvent);
+      },
       async write(batch) {
         batch.puts.forEach(p => days.set(p.date, structuredClone(p.records)));
         batch.deletes.forEach(d => days.delete(d));
         Object.entries(batch.meta || {}).forEach(([k, v]) => meta.set(k, structuredClone(v)));
+        batch.deleteMeta?.forEach(key => meta.delete(key));
       }
     };
   }
@@ -109,6 +116,13 @@ type MiniDataMigrationResult =
           meta: Object.fromEntries(metaRows.map((row: any) => [row.key, row.value]))
         };
       },
+      async readAudit() {
+        const tx = db.transaction(META_STORE, 'readonly');
+        const range = IDBKeyRange.bound(AUDIT_PREFIX, AUDIT_PREFIX + '\uffff');
+        const rows = await request(tx.objectStore(META_STORE).getAll(range));
+        return rows.filter(row => row.value?.event?.eventId === row.key.slice(AUDIT_PREFIX.length))
+          .map(row => row.value as MiniAuditQueuedEvent);
+      },
       write(batch) {
         return new Promise<void>((resolve, reject) => {
           const tx = db.transaction([DAYS_STORE, META_STORE], 'readwrite');
@@ -118,6 +132,7 @@ type MiniDataMigrationResult =
           batch.puts.forEach(p => days.put({ date: p.date, records: p.records, updatedAt }));
           batch.deletes.forEach(d => days.delete(d));
           Object.entries(batch.meta || {}).forEach(([key, value]) => meta.put({ key, value }));
+          batch.deleteMeta?.forEach(key => meta.delete(key));
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
           tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
@@ -132,13 +147,15 @@ type MiniDataMigrationResult =
     let tombstonesRaw: string | null = null;
     let persistedTombstones: string | null = null;
     const persisted = new Map<string, string>();
+    const pendingAudit = new Map<string, MiniAuditQueuedEvent>();
     let queue: Promise<void> = Promise.resolve();
     let resetGeneration = 0;
 
     async function hydrate() {
       let all = await backend.readAll();
       if (fallback.getItem(RESET_KEY) === 'true') {
-        await backend.write({ puts: [], deletes: Object.keys(all.days), meta: { attendanceTombstones: null } });
+        const deleteMeta = Object.keys(all.meta).filter(key => key.startsWith(AUDIT_PREFIX));
+        await backend.write({ puts: [], deletes: Object.keys(all.days), meta: { attendanceTombstones: null }, deleteMeta });
         fallback.removeItem?.(RESET_KEY);
         all = await backend.readAll();
       }
@@ -160,16 +177,25 @@ type MiniDataMigrationResult =
       try { next = attendanceRaw ? JSON.parse(attendanceRaw) : {}; } catch { next = {}; }
       const { puts, deletes } = diffDays(persisted, isRecord(next) ? next : {});
       const tombstones = tombstonesRaw;
-      const meta = tombstones !== persistedTombstones ? { attendanceTombstones: tombstones } : undefined;
-      if (!puts.length && !deletes.length && !meta) {
+      const auditBatch = [...pendingAudit.entries()];
+      const meta: Record<string, unknown> | undefined =
+        tombstones !== persistedTombstones || auditBatch.length
+          ? { ...(tombstones !== persistedTombstones ? { attendanceTombstones: tombstones } : {}), ...Object.fromEntries(auditBatch) }
+          : undefined;
+      // A reset intent includes old audit metadata even if all days are empty.
+      const resetting = fallback.getItem(RESET_KEY) === 'true';
+      if (!puts.length && !deletes.length && !meta && !resetting) {
         if (generation === resetGeneration) fallback.removeItem?.(RESET_KEY);
         return;
       }
       try {
-        await backend.write({ puts, deletes, meta });
+        const oldAudit = resetting ? await listAuditEvents(backend) : [];
+        const deleteMeta = oldAudit.map(item => AUDIT_PREFIX + item.event.eventId);
+        await backend.write({ puts, deletes, meta, ...(deleteMeta.length ? { deleteMeta } : {}) });
         puts.forEach(p => persisted.set(p.date, JSON.stringify(p.records)));
         deletes.forEach(d => persisted.delete(d));
         if (meta) persistedTombstones = tombstones;
+        auditBatch.forEach(([key]) => pendingAudit.delete(key));
         if (generation === resetGeneration) fallback.removeItem?.(RESET_KEY);
       } catch (error) {
         // Memory keeps the change; the next write retries every unsaved day.
@@ -187,15 +213,21 @@ type MiniDataMigrationResult =
       reset() {
         fallback.setItem(RESET_KEY, 'true');
         resetGeneration += 1;
+        pendingAudit.clear();
         attendanceRaw = null;
         tombstonesRaw = null;
         schedule();
       },
       flush: () => queue,
+      retry: () => { schedule(); return queue; },
+      enqueueAudit(item: MiniAuditQueuedEvent) {
+        pendingAudit.set(AUDIT_PREFIX + item.event.eventId, item);
+        schedule();
+      },
       isPersisted: () => {
         const next = attendanceRaw ? JSON.parse(attendanceRaw) as Record<string, unknown> : {};
         const diff = diffDays(persisted, next);
-        return diff.puts.length === 0 && diff.deletes.length === 0 && tombstonesRaw === persistedTombstones;
+        return diff.puts.length === 0 && diff.deletes.length === 0 && tombstonesRaw === persistedTombstones && pendingAudit.size === 0;
       },
       getItem(key: string): string | null {
         if (key === ATTENDANCE_KEY) return attendanceRaw;
@@ -213,6 +245,17 @@ type MiniDataMigrationResult =
         fallback.removeItem?.(key);
       }
     };
+  }
+
+  async function listAuditEvents(backend: MiniDataBackend): Promise<MiniAuditQueuedEvent[]> {
+    if (backend.readAudit) return backend.readAudit();
+    const { meta } = await backend.readAll();
+    return Object.entries(meta)
+      .filter(([key, value]) => key.startsWith(AUDIT_PREFIX) && value?.event?.eventId === key.slice(AUDIT_PREFIX.length))
+      .map(([, value]) => value as MiniAuditQueuedEvent);
+  }
+  async function removeAuditEvents(backend: MiniDataBackend, ids: string[]): Promise<void> {
+    if (ids.length) await backend.write({ puts: [], deletes: [], deleteMeta: ids.map(id => AUDIT_PREFIX + id) });
   }
 
   function failed(reason: string): MiniDataMigrationResult {
@@ -305,5 +348,5 @@ type MiniDataMigrationResult =
     };
   }
 
-  return { DB_NAME, FLAG_KEY, RESET_KEY, isEnabled, diffDays, createMemoryBackend, openIdbBackend, createDayStorage, migrateFromV1, releaseV1, createSwitchableStorage, isVerified, exportAttendance, markRolledBack };
+  return { DB_NAME, FLAG_KEY, RESET_KEY, isEnabled, diffDays, createMemoryBackend, openIdbBackend, createDayStorage, migrateFromV1, releaseV1, createSwitchableStorage, isVerified, exportAttendance, markRolledBack, listAuditEvents, removeAuditEvents };
 });

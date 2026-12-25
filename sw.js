@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'asistencia-v2.24.1-20261217-070908-423';
+const CACHE_VERSION = 'asistencia-v2.25.0-20261223-100613-589';
 
 importScripts('./app-shell-refresh.js?__v=' + CACHE_VERSION, './prepared-app-shell.js?__v=' + CACHE_VERSION);
 
@@ -34,6 +34,7 @@ const PRECACHE_ASSETS = [
   './vendor/whatsapp-official-logo.png',
   './mini-data.js',
   './attendance-repository.js',
+  './mini-attendance-audit.js',
   './attendance-coordinator.js',
   './attendance-export.js',
   './import-history-repository.js',

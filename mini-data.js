@@ -17,6 +17,7 @@
     const DB_VERSION = 1;
     const DAYS_STORE = 'attendanceDays';
     const META_STORE = 'meta';
+    const AUDIT_PREFIX = 'mini-audit-event-v1:';
     const FLAG_KEY = 'miniDataV2';
     const RESET_KEY = 'mini-attendance-reset-pending-v1';
     const ATTENDANCE_KEY = 'attendance';
@@ -47,10 +48,15 @@
             async readAll() {
                 return { days: Object.fromEntries([...days].map(([d, r]) => [d, structuredClone(r)])), meta: Object.fromEntries([...meta].map(([k, v]) => [k, structuredClone(v)])) };
             },
+            async readAudit() {
+                return [...meta].filter(([key]) => key.startsWith(AUDIT_PREFIX)).map(([, value]) => structuredClone(value));
+            },
             async write(batch) {
+                var _a;
                 batch.puts.forEach(p => days.set(p.date, structuredClone(p.records)));
                 batch.deletes.forEach(d => days.delete(d));
                 Object.entries(batch.meta || {}).forEach(([k, v]) => meta.set(k, structuredClone(v)));
+                (_a = batch.deleteMeta) === null || _a === void 0 ? void 0 : _a.forEach(key => meta.delete(key));
             }
         };
     }
@@ -82,8 +88,16 @@
                     meta: Object.fromEntries(metaRows.map((row) => [row.key, row.value]))
                 };
             },
+            async readAudit() {
+                const tx = db.transaction(META_STORE, 'readonly');
+                const range = IDBKeyRange.bound(AUDIT_PREFIX, AUDIT_PREFIX + '\uffff');
+                const rows = await request(tx.objectStore(META_STORE).getAll(range));
+                return rows.filter(row => { var _a, _b; return ((_b = (_a = row.value) === null || _a === void 0 ? void 0 : _a.event) === null || _b === void 0 ? void 0 : _b.eventId) === row.key.slice(AUDIT_PREFIX.length); })
+                    .map(row => row.value);
+            },
             write(batch) {
                 return new Promise((resolve, reject) => {
+                    var _a;
                     const tx = db.transaction([DAYS_STORE, META_STORE], 'readwrite');
                     const days = tx.objectStore(DAYS_STORE);
                     const meta = tx.objectStore(META_STORE);
@@ -91,6 +105,7 @@
                     batch.puts.forEach(p => days.put({ date: p.date, records: p.records, updatedAt }));
                     batch.deletes.forEach(d => days.delete(d));
                     Object.entries(batch.meta || {}).forEach(([key, value]) => meta.put({ key, value }));
+                    (_a = batch.deleteMeta) === null || _a === void 0 ? void 0 : _a.forEach(key => meta.delete(key));
                     tx.oncomplete = () => resolve();
                     tx.onerror = () => reject(tx.error);
                     tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
@@ -104,13 +119,15 @@
         let tombstonesRaw = null;
         let persistedTombstones = null;
         const persisted = new Map();
+        const pendingAudit = new Map();
         let queue = Promise.resolve();
         let resetGeneration = 0;
         async function hydrate() {
             var _a;
             let all = await backend.readAll();
             if (fallback.getItem(RESET_KEY) === 'true') {
-                await backend.write({ puts: [], deletes: Object.keys(all.days), meta: { attendanceTombstones: null } });
+                const deleteMeta = Object.keys(all.meta).filter(key => key.startsWith(AUDIT_PREFIX));
+                await backend.write({ puts: [], deletes: Object.keys(all.days), meta: { attendanceTombstones: null }, deleteMeta });
                 (_a = fallback.removeItem) === null || _a === void 0 ? void 0 : _a.call(fallback, RESET_KEY);
                 all = await backend.readAll();
             }
@@ -137,18 +154,26 @@
             }
             const { puts, deletes } = diffDays(persisted, isRecord(next) ? next : {});
             const tombstones = tombstonesRaw;
-            const meta = tombstones !== persistedTombstones ? { attendanceTombstones: tombstones } : undefined;
-            if (!puts.length && !deletes.length && !meta) {
+            const auditBatch = [...pendingAudit.entries()];
+            const meta = tombstones !== persistedTombstones || auditBatch.length
+                ? { ...(tombstones !== persistedTombstones ? { attendanceTombstones: tombstones } : {}), ...Object.fromEntries(auditBatch) }
+                : undefined;
+            // A reset intent includes old audit metadata even if all days are empty.
+            const resetting = fallback.getItem(RESET_KEY) === 'true';
+            if (!puts.length && !deletes.length && !meta && !resetting) {
                 if (generation === resetGeneration)
                     (_a = fallback.removeItem) === null || _a === void 0 ? void 0 : _a.call(fallback, RESET_KEY);
                 return;
             }
             try {
-                await backend.write({ puts, deletes, meta });
+                const oldAudit = resetting ? await listAuditEvents(backend) : [];
+                const deleteMeta = oldAudit.map(item => AUDIT_PREFIX + item.event.eventId);
+                await backend.write({ puts, deletes, meta, ...(deleteMeta.length ? { deleteMeta } : {}) });
                 puts.forEach(p => persisted.set(p.date, JSON.stringify(p.records)));
                 deletes.forEach(d => persisted.delete(d));
                 if (meta)
                     persistedTombstones = tombstones;
+                auditBatch.forEach(([key]) => pendingAudit.delete(key));
                 if (generation === resetGeneration)
                     (_b = fallback.removeItem) === null || _b === void 0 ? void 0 : _b.call(fallback, RESET_KEY);
             }
@@ -166,15 +191,21 @@
             reset() {
                 fallback.setItem(RESET_KEY, 'true');
                 resetGeneration += 1;
+                pendingAudit.clear();
                 attendanceRaw = null;
                 tombstonesRaw = null;
                 schedule();
             },
             flush: () => queue,
+            retry: () => { schedule(); return queue; },
+            enqueueAudit(item) {
+                pendingAudit.set(AUDIT_PREFIX + item.event.eventId, item);
+                schedule();
+            },
             isPersisted: () => {
                 const next = attendanceRaw ? JSON.parse(attendanceRaw) : {};
                 const diff = diffDays(persisted, next);
-                return diff.puts.length === 0 && diff.deletes.length === 0 && tombstonesRaw === persistedTombstones;
+                return diff.puts.length === 0 && diff.deletes.length === 0 && tombstonesRaw === persistedTombstones && pendingAudit.size === 0;
             },
             getItem(key) {
                 if (key === ATTENDANCE_KEY)
@@ -211,6 +242,18 @@
                 (_a = fallback.removeItem) === null || _a === void 0 ? void 0 : _a.call(fallback, key);
             }
         };
+    }
+    async function listAuditEvents(backend) {
+        if (backend.readAudit)
+            return backend.readAudit();
+        const { meta } = await backend.readAll();
+        return Object.entries(meta)
+            .filter(([key, value]) => { var _a; return key.startsWith(AUDIT_PREFIX) && ((_a = value === null || value === void 0 ? void 0 : value.event) === null || _a === void 0 ? void 0 : _a.eventId) === key.slice(AUDIT_PREFIX.length); })
+            .map(([, value]) => value);
+    }
+    async function removeAuditEvents(backend, ids) {
+        if (ids.length)
+            await backend.write({ puts: [], deletes: [], deleteMeta: ids.map(id => AUDIT_PREFIX + id) });
     }
     function failed(reason) {
         return { status: 'failed', reason };
@@ -297,5 +340,5 @@
             current: () => target
         };
     }
-    return { DB_NAME, FLAG_KEY, RESET_KEY, isEnabled, diffDays, createMemoryBackend, openIdbBackend, createDayStorage, migrateFromV1, releaseV1, createSwitchableStorage, isVerified, exportAttendance, markRolledBack };
+    return { DB_NAME, FLAG_KEY, RESET_KEY, isEnabled, diffDays, createMemoryBackend, openIdbBackend, createDayStorage, migrateFromV1, releaseV1, createSwitchableStorage, isVerified, exportAttendance, markRolledBack, listAuditEvents, removeAuditEvents };
 });

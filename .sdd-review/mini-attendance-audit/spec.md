@@ -1,0 +1,7 @@
+# Registro de ediciones de asistencia (Mini)
+
+- Capturar altas de marca, cambios de horas y eliminación de marca desde el flujo manual y la planilla local. Mini sólo persiste marcas positivas; eliminar una marca no significa certificar una ausencia. No inventar acciones ni atribuir sincronizaciones, restauraciones o archivado a una persona.
+- Guardar un evento por cambio semántico: identidad de Google y nombre/alias disponibles al momento, identificador estable del dispositivo, obra/ficha remotas exactas cuando existan, fecha y valores anterior/posterior; sin nombre del empleado, correo, sueldo ni número identificador de nómina. Sin desglose de extras: sólo horas totales reales.
+- La cola en IndexedDB participa de la misma transacción que la asistencia. En modo de almacenamiento anterior, reservar un evento antes de editar y confirmar sólo si se guarda la asistencia. No descartar pendientes sin confirmación del servidor. Una edición sin sesión o sin vínculo conserva su origen local y nunca se atribuye retroactivamente.
+- Entregar lotes de hasta 50 por obra y actor autenticado a mini-api (append_audit_events), con recibo por identificador estable. Una API antigua o una desconexión no bloquea las marcas ni el envío normal. Los recibos desconocidos no borran eventos. Borrado de todos los datos incluye la cola local.
+- Pruebas: flujo coordinador, lista importada, no-op, fallo al guardar, recarga, recuperación, permisos y cambio de cuenta, recibos parciales/reintento.
